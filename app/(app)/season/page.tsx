@@ -1,5 +1,5 @@
-import { ComingSoon } from '@/components/shell/ComingSoon'
+import { MySeasonTab } from '@/components/season/MySeasonTab'
 
-export default function Page() {
-  return <ComingSoon what="My Season" />
+export default function SeasonPage() {
+  return <MySeasonTab />
 }
