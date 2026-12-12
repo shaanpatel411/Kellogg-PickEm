@@ -33,6 +33,7 @@ export function PicksTab() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [slump, setSlump] = useState(false)
+  const [openGameId, setOpenGameId] = useState<string | null>(null)
 
   // Reset staged state whenever the viewed week changes.
   useEffect(() => { setEditing(false); setDraft(new Map()); setBeforeCostanza(null) }, [week?.id])
@@ -120,7 +121,7 @@ export function PicksTab() {
       ) : (
         <SubmittedView week={week} data={data} missed={mode === 'missed'} onEdit={
           data.games.some(g => !isLocked(data.games, g.id)) && mode === 'submitted' ? startEdit : undefined
-        } tiebreakerGame={tbGame} />
+        } tiebreakerGame={tbGame} onOpenGame={setOpenGameId} />
       )}
 
       {tbOpen && (

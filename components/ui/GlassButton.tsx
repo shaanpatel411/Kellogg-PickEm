@@ -10,9 +10,11 @@ export function GlassButton(props: {
   disabled?: boolean
   background?: string
   style?: CSSProperties
+  /** 'flow' sizes the button to its content (e.g. a text pill) instead of a fixed circle. */
+  layout?: 'cover' | 'flow'
   children: ReactNode
 }) {
-  const { onClick, ariaLabel, size = 34, disabled = false, background = 'rgba(255,255,255,0.72)', style, children } = props
+  const { onClick, ariaLabel, size = 34, disabled = false, background = 'rgba(255,255,255,0.72)', style, layout = 'cover', children } = props
   const [pressed, setPressed] = useState(false)
   return (
     <button
@@ -42,7 +44,9 @@ export function GlassButton(props: {
         <span style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 32% 24%, rgba(255,255,255,0.38) 0px, rgba(255,255,255,0.10) 15px, rgba(255,255,255,0) 27px)' }} />
         <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(165deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.05) 52%, rgba(0,0,0,0.03) 100%)' }} />
       </span>
-      <span style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={layout === 'cover'
+        ? { position: 'absolute', inset: 0, zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }
+        : { position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {children}
       </span>
     </button>
