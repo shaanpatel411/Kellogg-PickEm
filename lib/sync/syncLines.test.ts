@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { syncLines } from './syncLines'
 import type { NormalizedGame } from '@/lib/odds-api/types'
 import type { EspnBroadcastEvent } from '@/lib/espn/scoreboard'
@@ -97,12 +97,20 @@ function game(overrides: Partial<NormalizedGame> & { oddsApiId: string }): Norma
 }
 
 beforeEach(() => {
+  // Fixtures use fixed 2026 kickoffs; pin "now" to before them so the
+  // target-week logic (lock_time > now) doesn't rot as real time passes.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-08-11T12:00:00Z'))
   fakeWeeks = []
   fakeGames = new Map()
   nextWeekId = 1
   mockGames = []
   mockEspnEvents = []
   espnShouldFail = false
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('syncLines', () => {
