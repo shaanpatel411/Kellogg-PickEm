@@ -15,6 +15,7 @@ import { PickTile, SectionLabel } from './PickTile'
 import { TiebreakerDialog } from './TiebreakerDialog'
 import { CostanzaToggle, flipAll } from './CostanzaToggle'
 import { SubmittedView } from './SubmittedView'
+import { GameDetail } from '@/components/game/GameDetail'
 
 export function PicksTab() {
   const league = useLeague()
@@ -122,6 +123,11 @@ export function PicksTab() {
         <SubmittedView week={week} data={data} missed={mode === 'missed'} onEdit={
           data.games.some(g => !isLocked(data.games, g.id)) && mode === 'submitted' ? startEdit : undefined
         } tiebreakerGame={tbGame} onOpenGame={setOpenGameId} />
+      )}
+
+      {openGameId && data.games.length > 0 && (
+        <GameDetail games={data.games} gameId={openGameId} myPicks={data.myPicks} allPicks={data.allPicks}
+          players={league.players} me={me} onClose={() => setOpenGameId(null)} />
       )}
 
       {tbOpen && (

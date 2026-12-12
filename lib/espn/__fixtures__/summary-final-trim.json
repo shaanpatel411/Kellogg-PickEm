@@ -1,0 +1,444 @@
+{
+ "header": {
+  "competitions": [
+   {
+    "status": {
+     "period": null,
+     "displayClock": null,
+     "type": {
+      "state": "post",
+      "completed": true,
+      "description": "Final"
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "10",
+      "team": {
+       "abbreviation": "LAR",
+       "id": "14"
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": "17",
+      "team": {
+       "abbreviation": "KC",
+       "id": "12"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "away",
+    "team": {
+     "abbreviation": "KC"
+    },
+    "statistics": [
+     {
+      "name": "firstDowns",
+      "label": "1st Downs",
+      "displayValue": "23"
+     },
+     {
+      "name": "firstDownsPassing",
+      "label": "Passing 1st downs",
+      "displayValue": "17"
+     },
+     {
+      "name": "firstDownsRushing",
+      "label": "Rushing 1st downs",
+      "displayValue": "5"
+     },
+     {
+      "name": "firstDownsPenalty",
+      "label": "1st downs from penalties",
+      "displayValue": "1"
+     },
+     {
+      "name": "thirdDownEff",
+      "label": "3rd down efficiency",
+      "displayValue": "9-16"
+     },
+     {
+      "name": "fourthDownEff",
+      "label": "4th down efficiency",
+      "displayValue": "1-1"
+     },
+     {
+      "name": "totalOffensivePlays",
+      "label": "Total Plays",
+      "displayValue": "69"
+     },
+     {
+      "name": "totalYards",
+      "label": "Total Yards",
+      "displayValue": "399"
+     },
+     {
+      "name": "yardsPerPlay",
+      "label": "Yards per Play",
+      "displayValue": "5.8"
+     },
+     {
+      "name": "totalDrives",
+      "label": "Total Drives",
+      "displayValue": "9"
+     },
+     {
+      "name": "netPassingYards",
+      "label": "Passing",
+      "displayValue": "315"
+     },
+     {
+      "name": "completionAttempts",
+      "label": "Comp/Att",
+      "displayValue": "28/43"
+     },
+     {
+      "name": "yardsPerPass",
+      "label": "Yards per pass",
+      "displayValue": "7.3"
+     },
+     {
+      "name": "interceptions",
+      "label": "Interceptions thrown",
+      "displayValue": "2"
+     },
+     {
+      "name": "sacksYardsLost",
+      "label": "Sacks-Yards Lost",
+      "displayValue": "0-0"
+     },
+     {
+      "name": "rushingYards",
+      "label": "Rushing",
+      "displayValue": "84"
+     },
+     {
+      "name": "rushingAttempts",
+      "label": "Rushing Attempts",
+      "displayValue": "26"
+     },
+     {
+      "name": "yardsPerRushAttempt",
+      "label": "Yards per rush",
+      "displayValue": "3.2"
+     },
+     {
+      "name": "redZoneAttempts",
+      "label": "Red Zone (Made-Att)",
+      "displayValue": "1-4"
+     },
+     {
+      "name": "totalPenaltiesYards",
+      "label": "Penalties",
+      "displayValue": "7-83"
+     },
+     {
+      "name": "turnovers",
+      "label": "Turnovers",
+      "displayValue": "2"
+     },
+     {
+      "name": "fumblesLost",
+      "label": "Fumbles lost",
+      "displayValue": "0"
+     },
+     {
+      "name": "interceptions",
+      "label": "Interceptions thrown",
+      "displayValue": "2"
+     },
+     {
+      "name": "defensiveTouchdowns",
+      "label": "Defensive / Special Teams TDs",
+      "displayValue": "0"
+     },
+     {
+      "name": "possessionTime",
+      "label": "Possession",
+      "displayValue": "32:04"
+     }
+    ]
+   },
+   {
+    "homeAway": "home",
+    "team": {
+     "abbreviation": "LAR"
+    },
+    "statistics": [
+     {
+      "name": "firstDowns",
+      "label": "1st Downs",
+      "displayValue": "15"
+     },
+     {
+      "name": "firstDownsPassing",
+      "label": "Passing 1st downs",
+      "displayValue": "8"
+     },
+     {
+      "name": "firstDownsRushing",
+      "label": "Rushing 1st downs",
+      "displayValue": "6"
+     },
+     {
+      "name": "firstDownsPenalty",
+      "label": "1st downs from penalties",
+      "displayValue": "1"
+     },
+     {
+      "name": "thirdDownEff",
+      "label": "3rd down efficiency",
+      "displayValue": "5-12"
+     },
+     {
+      "name": "fourthDownEff",
+      "label": "4th down efficiency",
+      "displayValue": "0-1"
+     },
+     {
+      "name": "totalOffensivePlays",
+      "label": "Total Plays",
+      "displayValue": "52"
+     },
+     {
+      "name": "totalYards",
+      "label": "Total Yards",
+      "displayValue": "238"
+     },
+     {
+      "name": "yardsPerPlay",
+      "label": "Yards per Play",
+      "displayValue": "4.6"
+     },
+     {
+      "name": "totalDrives",
+      "label": "Total Drives",
+      "displayValue": "9"
+     },
+     {
+      "name": "netPassingYards",
+      "label": "Passing",
+      "displayValue": "102"
+     },
+     {
+      "name": "completionAttempts",
+      "label": "Comp/Att",
+      "displayValue": "14/22"
+     },
+     {
+      "name": "yardsPerPass",
+      "label": "Yards per pass",
+      "displayValue": "4.1"
+     },
+     {
+      "name": "interceptions",
+      "label": "Interceptions thrown",
+      "displayValue": "0"
+     },
+     {
+      "name": "sacksYardsLost",
+      "label": "Sacks-Yards Lost",
+      "displayValue": "3-24"
+     },
+     {
+      "name": "rushingYards",
+      "label": "Rushing",
+      "displayValue": "136"
+     },
+     {
+      "name": "rushingAttempts",
+      "label": "Rushing Attempts",
+      "displayValue": "27"
+     },
+     {
+      "name": "yardsPerRushAttempt",
+      "label": "Yards per rush",
+      "displayValue": "5.0"
+     },
+     {
+      "name": "redZoneAttempts",
+      "label": "Red Zone (Made-Att)",
+      "displayValue": "1-2"
+     },
+     {
+      "name": "totalPenaltiesYards",
+      "label": "Penalties",
+      "displayValue": "5-35"
+     },
+     {
+      "name": "turnovers",
+      "label": "Turnovers",
+      "displayValue": "0"
+     },
+     {
+      "name": "fumblesLost",
+      "label": "Fumbles lost",
+      "displayValue": "0"
+     },
+     {
+      "name": "interceptions",
+      "label": "Interceptions thrown",
+      "displayValue": "0"
+     },
+     {
+      "name": "defensiveTouchdowns",
+      "label": "Defensive / Special Teams TDs",
+      "displayValue": "0"
+     },
+     {
+      "name": "possessionTime",
+      "label": "Possession",
+      "displayValue": "27:56"
+     }
+    ]
+   }
+  ]
+ },
+ "drives": {
+  "previous": [
+   {
+    "team": {
+     "abbreviation": "KC"
+    },
+    "description": "4 plays, 13 yards, 1:55",
+    "displayResult": "Punt",
+    "plays": [
+     {
+      "text": "J.Karty kicks 62 yards from LA 35 to KC 3. E.Johnson to KC 29 for 26 yards (M.Pulley).",
+      "clock": {
+       "displayValue": "15:00"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": null
+      }
+     },
+     {
+      "text": "(Shotgun) P.Mahomes pass short left to K.Walker pushed ob at KC 47 for 18 yards (N.Landman).",
+      "clock": {
+       "displayValue": "14:53"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "1st & 10 at KC 29"
+      }
+     },
+     {
+      "text": "(Shotgun) P.Mahomes pass incomplete deep left to C.Allen (T.McDuffie).",
+      "clock": {
+       "displayValue": "14:27"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "1st & 10 at KC 47"
+      }
+     }
+    ]
+   },
+   {
+    "team": {
+     "abbreviation": "LAR"
+    },
+    "description": "9 plays, 41 yards, 5:42",
+    "displayResult": "Punt",
+    "plays": [
+     {
+      "text": "B.Corum left tackle to LA 29 for 9 yards (D.Tranquill).",
+      "clock": {
+       "displayValue": "13:05"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "1st & 10 at LAR 20"
+      }
+     },
+     {
+      "text": "B.Corum up the middle to LA 33 for 4 yards (N.Bolton; C.McDonald).",
+      "clock": {
+       "displayValue": "12:30"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "2nd & 1 at LAR 29"
+      }
+     },
+     {
+      "text": "M.Stafford pass short right to C.Parkinson to LA 48 for 15 yards (D.Tranquill).",
+      "clock": {
+       "displayValue": "11:51"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "1st & 10 at LAR 33"
+      }
+     }
+    ]
+   },
+   {
+    "team": {
+     "abbreviation": "KC"
+    },
+    "description": "8 plays, 37 yards, 4:12",
+    "displayResult": "Interception",
+    "plays": [
+     {
+      "text": "(Shotgun) K.Walker right tackle to KC 11 for 3 yards (T.McDuffie).",
+      "clock": {
+       "displayValue": "7:23"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "1st & 10 at KC 8"
+      }
+     },
+     {
+      "text": "P.Mahomes pass short right to K.Walker to KC 26 for 15 yards (Q.Lake; T.Davis).",
+      "clock": {
+       "displayValue": "6:48"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "2nd & 7 at KC 11"
+      }
+     },
+     {
+      "text": "P.Mahomes pass incomplete deep middle to X.Worthy.",
+      "clock": {
+       "displayValue": "6:09"
+      },
+      "period": {
+       "number": 1
+      },
+      "start": {
+       "downDistanceText": "1st & 10 at KC 26"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

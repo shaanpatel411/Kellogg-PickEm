@@ -1,0 +1,135 @@
+{
+ "header": {
+  "competitions": [
+   {
+    "status": {
+     "period": null,
+     "displayClock": null,
+     "type": {
+      "state": "pre",
+      "completed": false,
+      "description": "Scheduled"
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": null,
+      "team": {
+       "abbreviation": "LAC",
+       "id": "24"
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": null,
+      "team": {
+       "abbreviation": "SF",
+       "id": "25"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "away",
+    "team": {
+     "abbreviation": "SF"
+    },
+    "statistics": [
+     {
+      "name": "totalPointsPerGame",
+      "label": "Points Per Game",
+      "displayValue": "30.8"
+     },
+     {
+      "name": "yardsPerGame",
+      "label": "Total Yards",
+      "displayValue": "399.0"
+     },
+     {
+      "name": "passingYardsPerGame",
+      "label": "Yards Passing",
+      "displayValue": "263.5"
+     },
+     {
+      "name": "rushingYardsPerGame",
+      "label": "Yards Rushing",
+      "displayValue": "135.5"
+     },
+     {
+      "name": "totalPointsPerGameAllowed",
+      "label": "Points Allowed Per Game",
+      "displayValue": "20.5"
+     },
+     {
+      "name": "yardsPerGameAllowed",
+      "label": "Yards Allowed",
+      "displayValue": "318.6"
+     },
+     {
+      "name": "passingYardsPerGameAllowed",
+      "label": "Pass Yards Allowed",
+      "displayValue": "236.6"
+     },
+     {
+      "name": "rushingYardsPerGameAllowed",
+      "label": "Rush Yards Allowed",
+      "displayValue": "82.0"
+     }
+    ]
+   },
+   {
+    "homeAway": "home",
+    "team": {
+     "abbreviation": "LAC"
+    },
+    "statistics": [
+     {
+      "name": "totalPointsPerGame",
+      "label": "Points Per Game",
+      "displayValue": "15.8"
+     },
+     {
+      "name": "yardsPerGame",
+      "label": "Total Yards",
+      "displayValue": "307.1"
+     },
+     {
+      "name": "passingYardsPerGame",
+      "label": "Yards Passing",
+      "displayValue": "187.0"
+     },
+     {
+      "name": "rushingYardsPerGame",
+      "label": "Yards Rushing",
+      "displayValue": "120.1"
+     },
+     {
+      "name": "totalPointsPerGameAllowed",
+      "label": "Points Allowed Per Game",
+      "displayValue": "26.8"
+     },
+     {
+      "name": "yardsPerGameAllowed",
+      "label": "Yards Allowed",
+      "displayValue": "349.0"
+     },
+     {
+      "name": "passingYardsPerGameAllowed",
+      "label": "Pass Yards Allowed",
+      "displayValue": "231.9"
+     },
+     {
+      "name": "rushingYardsPerGameAllowed",
+      "label": "Rush Yards Allowed",
+      "displayValue": "117.1"
+     }
+    ]
+   }
+  ]
+ }
+}
