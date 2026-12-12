@@ -1,5 +1,5 @@
-import { ComingSoon } from '@/components/shell/ComingSoon'
+import { PoolStatsTab } from '@/components/stats/PoolStatsTab'
 
-export default function Page() {
-  return <ComingSoon what="Pool Stats" />
+export default function StatsPage() {
+  return <PoolStatsTab />
 }
