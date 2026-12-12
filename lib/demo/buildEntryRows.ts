@@ -15,9 +15,11 @@ export interface EntryRows {
   }[]
 }
 
-// Turns a generated entry into DB rows. Submission times are capped at "now"
-// (a half-played week can't have submissions from the future) while keeping
-// their order: the k-th-from-last submission is capped at now − k minutes.
+// Turns a generated entry into DB rows. A half-played week can't have
+// submissions from the future: if the generated card's last submission is
+// after "now", its submissions are rescaled from the week's whole window
+// [windowStart, windowEnd] into [windowStart, now − 1 min]. Every card uses
+// the same mapping, so order is kept and players don't pile up at "now".
 export function buildEntryRows(input: {
   userId: string
   weekId: string
@@ -25,12 +27,18 @@ export function buildEntryRows(input: {
   gamesById: Map<string, { id: string; spread: number | null }>
   generated: boolean
   now: Date
+  windowStart: string
+  windowEnd: string
 }): EntryRows {
   const { userId, weekId, entry, gamesById, generated, now } = input
-  const n = entry.submissions.length
+  const start = new Date(input.windowStart).getTime()
+  const limit = now.getTime() - 60 * 1000
+  const raw = entry.submissions.map(s => new Date(s.submittedAt).getTime())
+  const last = raw[raw.length - 1]
+  const end = Math.max(new Date(input.windowEnd).getTime(), last)
+  const scale = last > limit && end > start ? Math.max(0, limit - start) / (end - start) : 1
   const history = entry.submissions.map((s, i) => {
-    const cap = now.getTime() - (n - 1 - i) * 60 * 1000
-    const t = Math.min(new Date(s.submittedAt).getTime(), cap)
+    const t = scale === 1 ? raw[i] : Math.round(start + (raw[i] - start) * scale)
     return {
       user_id: userId, week_id: weekId, submitted_at: new Date(t).toISOString(),
       picks: s.picks, tiebreaker_guess: entry.tiebreakerGuess, generated,

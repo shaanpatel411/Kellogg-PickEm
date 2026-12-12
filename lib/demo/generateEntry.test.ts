@@ -53,6 +53,13 @@ describe('generateEntry', () => {
     expect(run(sharp, weeks[4])).toEqual(run(sharp, weeks[4]))
   })
 
+  it('does not depend on the order the games arrive in', () => {
+    const week = weeks[6]
+    const reversed = [...week.games].reverse()
+    expect(generateEntry(sharp, week.weekKey, reversed, week.linesPostedAt, crowdLean(week.weekKey, reversed)))
+      .toEqual(run(sharp, week))
+  })
+
   it('picks exactly 5 distinct games from the slate', () => {
     const entry = run(NEUTRAL_PLAYER('real-user', 'Real User'), weeks[0])!
     const ids = entry.picks.map(p => p.gameId)

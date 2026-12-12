@@ -36,7 +36,8 @@ export function matchEventToGame(event: EspnGameResult, games: GameRow[]): GameR
   return best
 }
 
-// PostgREST caps responses at 1000 rows; page through everything.
+// PostgREST caps responses at 1000 rows; page through everything. Callers
+// must order by a unique column so pages don't skip or repeat rows.
 export async function selectAll<T>(
   build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>
 ): Promise<T[]> {
@@ -75,6 +76,7 @@ export async function syncWeekScores(
       .from('games')
       .select('id, week_id, home_team, away_team, kickoff_time, espn_event_id, weeks!inner(season_year)')
       .eq('weeks.season_year', seasonYear)
+      .order('id')
       .range(from, to)
   )
 
@@ -152,7 +154,7 @@ export async function gradeFinalGames(admin: SupabaseClient, weekIds?: string[])
       .not('home_score', 'is', null)
       .not('away_score', 'is', null)
     if (weekIds) q = q.in('week_id', weekIds)
-    return q.range(from, to)
+    return q.order('id').range(from, to)
   })
   if (finals.length === 0) return 0
   const gameById = new Map(finals.map(g => [g.id, g]))
@@ -165,6 +167,7 @@ export async function gradeFinalGames(admin: SupabaseClient, weekIds?: string[])
         .select('id, game_id, picked_team, spread_at_pick_time')
         .eq('result', 'pending')
         .in('game_id', ids)
+        .order('id')
         .range(from, to)
     )
     for (const pick of pending) {

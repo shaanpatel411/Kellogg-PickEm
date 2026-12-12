@@ -18,7 +18,9 @@ const entry: GenEntry = {
 
 describe('buildEntryRows', () => {
   const now = new Date('2026-12-12T22:00:00Z')
-  const rows = buildEntryRows({ userId: 'u1', weekId: 'w14', entry, gamesById: games, generated: true, now })
+  const windowStart = '2026-12-08T18:00:00.000Z'
+  const windowEnd = '2026-12-15T01:15:00.000Z'
+  const rows = buildEntryRows({ userId: 'u1', weekId: 'w14', entry, gamesById: games, generated: true, now, windowStart, windowEnd })
 
   it('copies each game\'s home spread onto its pick', () => {
     expect(rows.picks).toEqual([
@@ -31,7 +33,24 @@ describe('buildEntryRows', () => {
     const times = rows.history.map(h => new Date(h.submitted_at).getTime())
     expect(Math.max(...times)).toBeLessThanOrEqual(now.getTime())
     expect(times[0]).toBeLessThan(times[1])
-    expect(rows.history[0].submitted_at).toBe('2026-12-09T15:00:00.000Z')
+    expect(times[0]).toBeGreaterThanOrEqual(new Date(windowStart).getTime())
+  })
+
+  it('spreads future submissions across the elapsed window instead of piling them at now', () => {
+    const at = (iso: string): GenEntry => ({ ...entry, submissions: [{ submittedAt: iso, picks: entry.picks }] })
+    const a = buildEntryRows({ userId: 'a', weekId: 'w14', entry: at('2026-12-13T16:00:00.000Z'), gamesById: games, generated: false, now, windowStart, windowEnd })
+    const b = buildEntryRows({ userId: 'b', weekId: 'w14', entry: at('2026-12-13T18:00:00.000Z'), gamesById: games, generated: false, now, windowStart, windowEnd })
+    const ta = new Date(a.entry.last_submitted_at).getTime()
+    const tb = new Date(b.entry.last_submitted_at).getTime()
+    expect(ta).not.toBe(tb)
+    expect(Math.max(ta, tb)).toBeLessThanOrEqual(now.getTime())
+    expect(Math.min(ta, tb)).toBeGreaterThan(new Date(windowStart).getTime())
+  })
+
+  it('leaves submissions that are already in the past untouched', () => {
+    const past: GenEntry = { ...entry, submissions: [{ submittedAt: '2026-12-09T15:00:00.000Z', picks: entry.picks }] }
+    const r = buildEntryRows({ userId: 'p', weekId: 'w14', entry: past, gamesById: games, generated: false, now, windowStart, windowEnd })
+    expect(r.entry.last_submitted_at).toBe('2026-12-09T15:00:00.000Z')
   })
 
   it('records first/last submission times and the tiebreaker on the entry', () => {

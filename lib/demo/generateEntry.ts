@@ -103,7 +103,8 @@ export function generateEntry(
   const rng = createRng(`${player.key}:${weekKey}`)
   if (rng() < player.missRate) return null
 
-  const eligible = games.filter(g => g.spread !== null)
+  // Sorted by id so the draw is independent of the order the DB returns rows.
+  const eligible = games.filter(g => g.spread !== null).sort((a, b) => a.id.localeCompare(b.id))
   if (eligible.length < PICKS_PER_WEEK) return null
 
   const weightOf = (g: GenGame) => {

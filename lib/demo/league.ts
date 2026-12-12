@@ -65,9 +65,9 @@ async function insertInBatches(admin: SupabaseClient, table: string, rows: objec
 
 async function existingEntryKeys(admin: SupabaseClient, userIds?: string[]): Promise<Set<string>> {
   const rows = await selectAll<{ user_id: string; week_id: string }>((from, to) => {
-    let q = admin.from('week_entries').select('user_id, week_id')
+    let q = admin.from('week_entries').select('id, user_id, week_id')
     if (userIds) q = q.in('user_id', userIds)
-    return q.range(from, to)
+    return q.order('id').range(from, to)
   })
   return new Set(rows.map(r => `${r.user_id}:${r.week_id}`))
 }
@@ -89,7 +89,7 @@ async function writeEntries(
       if (have.has(`${userId}:${week.weekId}`)) continue
       const entry = generateEntry(player, week.weekKey, week.games, week.linesPostedAt, crowd)
       if (!entry) continue
-      all.push(buildEntryRows({ userId, weekId: week.weekId, entry, gamesById, generated, now }))
+      all.push(buildEntryRows({ userId, weekId: week.weekId, entry, gamesById, generated, now, windowStart: week.linesPostedAt, windowEnd: week.lastKickoff }))
     }
   }
   await insertInBatches(admin, 'week_entries', all.map(r => r.entry))
