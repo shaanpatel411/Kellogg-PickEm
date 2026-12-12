@@ -1,5 +1,5 @@
-import { ComingSoon } from '@/components/shell/ComingSoon'
+import { PicksTab } from '@/components/picks/PicksTab'
 
 export default function PicksPage() {
-  return <ComingSoon what="The new Picks tab" />
+  return <PicksTab />
 }
