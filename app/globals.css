@@ -35,3 +35,33 @@
 body {
   background-color: var(--surface-page);
 }
+
+/* ── Super Bob motion vocabulary ─────────────────────────────── */
+@keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheetOut { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.sheet-in { animation: sheetIn 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet-out { animation: sheetOut 240ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+
+@keyframes skeletonPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+@keyframes loadStaggerIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.load-stagger > * { animation: loadStaggerIn 360ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.load-stagger > *:nth-child(2) { animation-delay: 30ms; }
+.load-stagger > *:nth-child(3) { animation-delay: 60ms; }
+.load-stagger > *:nth-child(4) { animation-delay: 90ms; }
+.load-stagger > *:nth-child(5) { animation-delay: 120ms; }
+.load-stagger > *:nth-child(n+6) { animation-delay: 150ms; }
+
+@keyframes slideInChip { from { opacity: 0; transform: translateX(-8px) scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes pendingShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@keyframes pendingFlashRing { from { box-shadow: 0 0 0 0 rgba(255,59,48,0.55); } to { box-shadow: 0 0 0 10px rgba(255,59,48,0); } }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+.scrollbar-hide { scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in, .sheet-out, .load-stagger > * { animation: none !important; }
+}
