@@ -109,8 +109,8 @@ export function generateEntry(
 
   const weightOf = (g: GenGame) => {
     let w = 1
-    if (g.kickoffSlot && PRIMETIME.has(g.kickoffSlot)) w *= 1.6
-    if (isHive(crowd.get(g.id) ?? 0.5)) w *= 4
+    if (g.kickoffSlot && PRIMETIME.has(g.kickoffSlot)) w *= 1.3
+    if (isHive(crowd.get(g.id) ?? 0.5)) w *= 2
     if (player.favoriteTeam && (g.homeTeam === player.favoriteTeam || g.awayTeam === player.favoriteTeam)) w *= 40
     return w
   }
