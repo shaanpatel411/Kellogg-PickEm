@@ -78,3 +78,19 @@ const TEAM_COLORS: Record<string, { primary: string; secondary: string }> = {
 export function teamColors(code: string): { primary: string; secondary: string } {
   return TEAM_COLORS[code] ?? { primary: '#666666', secondary: '#999999' }
 }
+
+export const DIVISIONS: Record<string, string[]> = {
+  'AFC East': ['BUF', 'MIA', 'NE', 'NYJ'],
+  'AFC North': ['BAL', 'CIN', 'CLE', 'PIT'],
+  'AFC South': ['HOU', 'IND', 'JAX', 'TEN'],
+  'AFC West': ['DEN', 'KC', 'LV', 'LAC'],
+  'NFC East': ['DAL', 'NYG', 'PHI', 'WAS'],
+  'NFC North': ['CHI', 'DET', 'GB', 'MIN'],
+  'NFC South': ['ATL', 'CAR', 'NO', 'TB'],
+  'NFC West': ['ARI', 'LAR', 'SF', 'SEA'],
+}
+
+export function divisionOf(team: string): string | null {
+  for (const [div, teams] of Object.entries(DIVISIONS)) if (teams.includes(team)) return div
+  return null
+}
