@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { AppShell } from '@/components/shell/AppShell'
 import { LeagueProvider } from '@/lib/league/LeagueContext'
+import { SeasonProvider } from '@/lib/league/SeasonContext'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -22,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       }}
       leagueLabel={`${settings?.league_name ?? "Kellogg Pick'Em"} ${settings?.season_year ?? ''}`.trim()}
     >
-      <LeagueProvider me={user.id}>{children}</LeagueProvider>
+      <LeagueProvider me={user.id}><SeasonProvider>{children}</SeasonProvider></LeagueProvider>
     </AppShell>
   )
 }
