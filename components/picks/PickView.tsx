@@ -26,10 +26,11 @@ export function toggleDraft(prev: Map<string, string>, gameId: string, team: str
   return next
 }
 
-export function PickView({ games, draft, onToggle, required, submitting, editing, onCancelEdit, onSubmit, costanza }: {
+export function PickView({ games, draft, onToggle, required, submitting, editing, onCancelEdit, onSubmit, costanza, onOpenGame }: {
   games: WeekGame[]
   draft: Map<string, string>
   onToggle: (gameId: string, team: string) => void
+  onOpenGame?: (gameId: string) => void
   required: number
   submitting: boolean
   editing: boolean
@@ -63,7 +64,7 @@ export function PickView({ games, draft, onToggle, required, submitting, editing
       )}
       <div className="load-stagger" style={{ padding: '14px 16px 88px' }}>
         <SectionLabel>Available · sorted by kickoff</SectionLabel>
-        {open.map(g => <PickTile key={g.id} game={g} picked={draft.get(g.id) ?? null} onPick={team => toggle(g.id, team)} locked={false} />)}
+        {open.map(g => <PickTile key={g.id} game={g} picked={draft.get(g.id) ?? null} onPick={team => toggle(g.id, team)} locked={false} onScout={onOpenGame ? () => onOpenGame(g.id) : undefined} />)}
         {closed.length > 0 && (
           <div style={{ marginTop: 20 }}>
             <SectionLabel>Kicked off · not pickable</SectionLabel>

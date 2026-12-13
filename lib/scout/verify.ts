@@ -118,5 +118,5 @@ export function lineFacts(b: ScoutBundle, kept: ProposedSignal[]): LineFacts {
       cause: cause?.title ?? 'No clear cause',
     }
   }
-  return { pool: b.game.pool, market, opened, booksAgree, books, crossed, biggestMover }
+  return { pool: b.game.pool, market, opened, booksAgree, books, crossed, biggestMover, venue: b.game.venue, records: b.game.records }
 }

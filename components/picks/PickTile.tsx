@@ -28,11 +28,12 @@ export function LiveClock({ game, compact = false, color }: { game: WeekGame; co
   )
 }
 
-export function PickTile({ game, picked, onPick, locked }: {
+export function PickTile({ game, picked, onPick, locked, onScout }: {
   game: WeekGame
   picked: string | null
   onPick: (team: string) => void
   locked: boolean
+  onScout?: () => void   // opens the pre-kickoff Scouting Report
 }) {
   const started = new Date(game.kickoff_time).getTime() <= Date.now()
   const noLines = !locked && game.spread === null
@@ -47,6 +48,12 @@ export function PickTile({ game, picked, onPick, locked }: {
         {net && <Tag color={net.color}>{net.label}</Tag>}
         {started && game.status !== 'final' && <LiveClock game={game} />}
         {game.status === 'final' && <Tag color={theme.labelTertiary}>Final</Tag>}
+        {onScout && !started && (
+          <button type="button" onClick={onScout} aria-label={`Scouting report: ${game.away_team} at ${game.home_team}`} style={{
+            marginLeft: 'auto', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em',
+            color: theme.accent, background: theme.accentSoft, padding: '3px 8px', borderRadius: 999,
+          }}>SCOUT ›</button>
+        )}
       </div>
       {locked ? (
         <div style={{ padding: '6px 14px 14px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}>

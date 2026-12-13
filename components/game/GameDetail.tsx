@@ -16,6 +16,7 @@ import { playerName, type Player } from '@/lib/league/LeagueContext'
 import type { GameSummary } from '@/lib/espn/gameSummary'
 import type { PickRow, WeekGame } from '@/lib/league/useWeek'
 import { LockedReveal } from '@/components/picks/PoolSplitPanel'
+import { ScoutingReport, showsScouting, SCOUT } from '@/components/scout/ScoutingReport'
 
 type Tab = 'stats' | 'plays' | 'sides'
 
@@ -25,7 +26,8 @@ export function GameDetail({ games, gameId, myPicks, allPicks, players, me, onCl
   const [currentId, setCurrentId] = useState(gameId)
   const [tab, setTab] = useState<Tab>('stats')
   const game = games.find(g => g.id === currentId) ?? games[0]
-  const summary = useGameSummary(game)
+  const scouting = showsScouting(game)
+  const summary = useGameSummary(game, !scouting) // no ESPN polling behind the scouting report
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -38,29 +40,45 @@ export function GameDetail({ games, gameId, myPicks, allPicks, players, me, onCl
   const mine = new Set(myPicks.map(p => p.game_id))
   const strip = [...games].sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.kickoff_time.localeCompare(b.kickoff_time))
 
+  const topBar = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'calc(max(12px, env(safe-area-inset-top)) + 4px) 12px 0' }}>
+      <GlassButton ariaLabel="Close" onClick={onClose} background="rgba(255,255,255,0.18)">
+        <CloseIcon size={16} strokeWidth={2.5} color="#FFF" />
+      </GlassButton>
+      <div className="scrollbar-hide" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0' }}>
+        {strip.map((g, i) => (
+          <span key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {i === myPicks.length && myPicks.length > 0 && <span style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />}
+            <button onClick={() => setCurrentId(g.id)} style={{
+              display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 999, border: 'none', cursor: 'pointer', flexShrink: 0,
+              background: g.id === game.id ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.12)', color: '#FFF', fontSize: 10, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap',
+            }}>
+              <TeamLogo code={g.away_team} size={14} />
+              {g.status === 'final' ? 'FINAL' : g.status === 'in_progress' ? quarterLabel(g.status, g.period, g.clock).split(' · ')[0] : kickoffLabel(g.kickoff_time)}
+              <TeamLogo code={g.home_team} size={14} />
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+
+  // Before kickoff: the Scouting Report. After kickoff: the live game view.
+  if (scouting) {
+    return (
+      <div role="dialog" aria-modal="true" aria-label={`Scouting report: ${game.away_team} at ${game.home_team}`} style={{ position: 'fixed', inset: 0, zIndex: 130, background: SCOUT.bg, display: 'flex', flexDirection: 'column', fontFamily: FONT_BODY, animation: 'popIn 200ms ease' }}>
+        <div style={{ flexShrink: 0, background: `linear-gradient(165deg, ${teamColors(game.away_team).primary}AA 0%, ${SCOUT.bg} 70%, ${teamColors(game.home_team).primary}AA 140%)`, paddingBottom: 6 }}>{topBar}</div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+          <ScoutingReport key={game.id} game={game} me={me} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div role="dialog" aria-modal="true" aria-label={`${game.away_team} at ${game.home_team}`} style={{ position: 'fixed', inset: 0, zIndex: 130, background: theme.bg, display: 'flex', flexDirection: 'column', fontFamily: FONT_BODY, animation: 'popIn 200ms ease' }}>
       <Hero game={game} summary={summary} myPick={myPicks.find(p => p.game_id === game.id)?.picked_team ?? null}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'calc(max(12px, env(safe-area-inset-top)) + 4px) 12px 0' }}>
-          <GlassButton ariaLabel="Close" onClick={onClose} background="rgba(255,255,255,0.18)">
-            <CloseIcon size={16} strokeWidth={2.5} color="#FFF" />
-          </GlassButton>
-          <div className="scrollbar-hide" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0' }}>
-            {strip.map((g, i) => (
-              <span key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {i === myPicks.length && myPicks.length > 0 && <span style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />}
-                <button onClick={() => setCurrentId(g.id)} style={{
-                  display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 999, border: 'none', cursor: 'pointer', flexShrink: 0,
-                  background: g.id === game.id ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.12)', color: '#FFF', fontSize: 10, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap',
-                }}>
-                  <TeamLogo code={g.away_team} size={14} />
-                  {g.status === 'final' ? 'FINAL' : g.status === 'in_progress' ? quarterLabel(g.status, g.period, g.clock).split(' · ')[0] : kickoffLabel(g.kickoff_time)}
-                  <TeamLogo code={g.home_team} size={14} />
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
+        {topBar}
       </Hero>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: theme.bg }}>
         <div style={{ maxWidth: 680, margin: '0 auto', padding: '10px 12px 40px' }}>
@@ -78,7 +96,7 @@ export function GameDetail({ games, gameId, myPicks, allPicks, players, me, onCl
 
 // Poll cadence from Super Bob: 4s while live, backing off to 15s when
 // nothing changes, 10s pre-game, stop when final.
-function useGameSummary(game: WeekGame): GameSummary | null | 'error' {
+function useGameSummary(game: WeekGame, enabled = true): GameSummary | null | 'error' {
   const [summary, setSummary] = useState<GameSummary | null | 'error'>(null)
   useEffect(() => {
     let cancelled = false
@@ -86,6 +104,7 @@ function useGameSummary(game: WeekGame): GameSummary | null | 'error' {
     let unchanged = 0
     let last = ''
     setSummary(null)
+    if (!enabled) return
     const tick = async () => {
       let state = 'live'
       try {
@@ -106,7 +125,7 @@ function useGameSummary(game: WeekGame): GameSummary | null | 'error' {
     }
     tick()
     return () => { cancelled = true; if (timer) window.clearTimeout(timer) }
-  }, [game.id])
+  }, [game.id, enabled])
   return summary
 }
 

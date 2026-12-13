@@ -111,14 +111,14 @@ export function PicksTab() {
         <div className="load-stagger" style={{ padding: '14px 16px 96px' }}>
           <SectionLabel>Available · sorted by kickoff</SectionLabel>
           {[...data.games].sort((a, b) => a.kickoff_time.localeCompare(b.kickoff_time)).map(g => (
-            <div key={g.id} style={{ pointerEvents: 'none' }}><PickTile game={g} picked={null} onPick={() => {}} locked={false} /></div>
+            <PickTile key={g.id} game={g} picked={null} onPick={() => {}} locked={false} onScout={() => setOpenGameId(g.id)} />
           ))}
         </div>
       ) : mode === 'open' || editing ? (
         <PickView games={data.games} draft={draft} required={required}
           onToggle={(id, team) => { setDraft(prev => toggleDraft(prev, id, team, required) ?? prev); setBeforeCostanza(null) }}
           submitting={submitting} editing={editing} onCancelEdit={() => { setEditing(false); setDraft(new Map()) }}
-          onSubmit={() => { setSubmitError(null); setTbOpen(true) }} costanza={costanza} />
+          onSubmit={() => { setSubmitError(null); setTbOpen(true) }} costanza={costanza} onOpenGame={setOpenGameId} />
       ) : (
         <SubmittedView week={week} data={data} missed={mode === 'missed'} onEdit={
           data.games.some(g => !isLocked(data.games, g.id)) && mode === 'submitted' ? startEdit : undefined

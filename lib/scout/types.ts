@@ -31,6 +31,8 @@ export interface LineFacts {
   books: number
   crossed: number[]              // key numbers crossed between opener (or pool) and market
   biggestMover: { day: string; points: number; cause: string } | null
+  venue?: string | null          // header context, carried with the facts
+  records?: { home: string | null; away: string | null }
 }
 
 export interface Pull {
