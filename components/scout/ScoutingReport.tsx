@@ -177,7 +177,7 @@ function LineSection({ game, report, watching, onToggleWatch }: { game: GameLite
       <p style={{ color: SCOUT.dim, fontSize: 14, lineHeight: 1.5, margin: '12px 0 0' }}>{report.text.lineExplain}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
         <Stat label="Opened" value={f.opened ? `${game.home_team} ${signed(f.opened.spread)}` : '—'} sub={f.opened?.at ? timeLabel(f.opened.at) : 'DraftKings open'} />
-        <Stat label="Biggest mover" value={f.biggestMover ? `${f.biggestMover.points} pt${f.biggestMover.points === 1 ? '' : 's'} · ${f.biggestMover.day}` : '—'} sub={f.biggestMover?.cause ?? 'No verified move yet'} />
+        <Stat label="Biggest mover" value={f.biggestMover ? `${f.biggestMover.points} pt${f.biggestMover.points === 1 ? '' : 's'}` : '—'} sub={f.biggestMover ? `${f.biggestMover.day ? `${f.biggestMover.day} · ` : ''}${f.biggestMover.cause}` : 'No verified move yet'} />
         <Stat label="Books" value={f.books ? `${f.booksAgree} of ${f.books}` : '—'} sub="agree within ½ pt" />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, padding: '12px 14px', borderRadius: 14, background: SCOUT.card, border: `1px solid ${SCOUT.cardEdge}` }}>
