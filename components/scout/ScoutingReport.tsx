@@ -11,7 +11,7 @@ import { TeamLogo } from '@/components/ui/TeamLogo'
 import { Toggle } from '@/components/ui/Toggle'
 import { LockIcon } from '@/components/ui/Icons'
 import { FONT_BODY, FONT_DISPLAY } from '@/lib/ui/theme'
-import type { ReportRow, ProposedSignal } from '@/lib/scout/types'
+import type { ReportRow, ProposedSignal, WatchFacts } from '@/lib/scout/types'
 
 type GameLite = { id: string; home_team: string; away_team: string; kickoff_time: string; spread: number | null; status: string }
 
@@ -350,8 +350,51 @@ function MovingSection({ game, report }: { game: GameLite; report: ReportRow }) 
             </Card>
           )
         })}
+        {!report.signals.some(s => s.kind !== 'line_move') && report.line.watch && <WatchPanel watch={report.line.watch} />}
       </div>
     </section>
+  )
+}
+
+const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Chicago' })
+
+/** When nothing explains the line: context a fan can use, clearly not a cause. */
+function WatchPanel({ watch }: { watch: WatchFacts }) {
+  const teamTag = (team: string) => (
+    <span style={{ width: 38, flexShrink: 0, fontSize: 12, fontWeight: 800, letterSpacing: '0.04em', color: lighten(teamColors(team).primary) }}>{team}</span>
+  )
+  const row = (key: string, team: string, main: string, sub: string) => (
+    <div key={key} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '9px 0', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      {teamTag(team)}
+      <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>{main}</span>
+      <span style={{ fontSize: 12, color: SCOUT.dim, whiteSpace: 'nowrap' }}>{sub}</span>
+    </div>
+  )
+  const spreadNote = (c: number) => (c > 0 ? `Beat the spread by ${c}` : c < 0 ? `Missed the spread by ${-c}` : 'Pushed the spread')
+  const empty = !watch.steadySince && !watch.results.length && !watch.injuries.length
+  if (empty) return null
+  return (
+    <Card style={{ padding: '14px 16px 12px' }}>
+      <div data-testid="watch-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        <Eyebrow>What to watch</Eyebrow>
+        {watch.steadySince && <span style={{ fontSize: 11.5, color: SCOUT.dim, fontWeight: 600 }}>{`Line steady since ${WEEKDAY.format(new Date(watch.steadySince))}`}</span>}
+      </div>
+      {watch.results.length > 0 && <Eyebrow style={{ margin: '8px 0 2px', fontSize: 9.5 }}>Last game</Eyebrow>}
+      {watch.results.map(r => (
+        <div key={`r-${r.team}`} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '9px 0', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          {teamTag(r.team)}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
+              {`${r.score > r.oppScore ? 'W' : r.score < r.oppScore ? 'L' : 'T'} ${r.score}-${r.oppScore} ${r.home ? 'vs' : 'at'} ${r.opponent}`}
+            </div>
+            <div style={{ fontSize: 12, color: SCOUT.dim, marginTop: 2 }}>{spreadNote(r.cover)}</div>
+          </div>
+        </div>
+      ))}
+      {watch.injuries.length > 0 && <Eyebrow style={{ margin: '12px 0 2px', fontSize: 9.5 }}>Injury report</Eyebrow>}
+      {watch.injuries.map(i => row(`i-${i.team}-${i.player}`, i.team, `${i.position ? `${i.position} ` : ''}${i.player}`, i.status))}
+      <div style={{ fontSize: 11.5, color: SCOUT.faint, marginTop: 10, lineHeight: 1.4 }}>Context, not a cause. None of this has moved the line yet.</div>
+    </Card>
   )
 }
 

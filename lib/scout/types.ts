@@ -33,7 +33,15 @@ export interface LineFacts {
   crossed: number[]              // key numbers crossed between opener (or pool) and market
   biggestMover: { day: string; points: number; cause: string } | null
   venue?: string | null          // header context, carried with the facts
+  watch?: WatchFacts             // context shown when nothing explains the line
   records?: { home: string | null; away: string | null }
+}
+
+/** Context, not causes: what a fan would want to know when the line is quiet. All from data, no model. */
+export interface WatchFacts {
+  steadySince: string | null     // first reading's time, only when the line hasn't moved since
+  results: { team: string; opponent: string; home: boolean; score: number; oppScore: number; cover: number }[]
+  injuries: { team: string; player: string; position: string | null; status: string; updated: string }[]
 }
 
 export interface Pull {

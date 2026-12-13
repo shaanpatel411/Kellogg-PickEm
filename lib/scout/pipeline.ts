@@ -17,7 +17,7 @@ import { bookSpreads, crossedKeys, detectTriggers, marketOf, MOVE_THRESHOLD } fr
 import { costUsd } from './cost'
 import type { ReportInputs, ReportRow, Trigger } from './types'
 
-export const MAX_RUNS_PER_TICK = 6
+export const MAX_RUNS_PER_TICK = 20 // parallel; a Sunday-night re-post moves most games at once
 const HORIZON_MS = TRACK_WINDOW_MS // start tracking (and scouting) a game two weeks out
 const PRIORITY: Trigger[] = ['manual', 'line_move', 'injury_change', 'news', 'new_game', 'stale']
 

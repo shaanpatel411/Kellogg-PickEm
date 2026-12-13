@@ -76,6 +76,31 @@ describe('ScoutingReportView', () => {
     expect(screen.getByLabelText('Result')).toBeTruthy()
   })
 
+  it('shows what to watch when nothing explains the line, and not when causes exist', () => {
+    const watch = {
+      steadySince: '2026-12-13T14:51:00Z',
+      results: [
+        { team: 'SF', opponent: 'SEA', home: true, score: 31, oppScore: 10, cover: 18 },
+        { team: 'GB', opponent: 'DET', home: false, score: 14, oppScore: 34, cover: -17 },
+      ],
+      injuries: [{ team: 'SF', player: 'Kurtis Rourke', position: 'QB', status: 'Out', updated: '2026-12-13T20:32Z' }],
+    }
+    const quiet = row({ status: 'no_explanation', signals: [], line: { ...row().line, watch },
+      text: { ...row().text, headline: 'Nothing is moving this line right now.', cards: [] } })
+    const { unmount } = render(<ScoutingReportView game={game} report={quiet} watching={false} onToggleWatch={() => {}} now={now} />)
+    expect(screen.getByTestId('watch-panel')).toBeTruthy()
+    expect(screen.getByText('Line steady since Sun')).toBeTruthy()
+    expect(screen.getByText('W 31-10 vs SEA')).toBeTruthy()
+    expect(screen.getByText('Beat the spread by 18')).toBeTruthy()
+    expect(screen.getByText('L 14-34 at DET')).toBeTruthy()
+    expect(screen.getByText('Missed the spread by 17')).toBeTruthy()
+    expect(screen.getByText('QB Kurtis Rourke')).toBeTruthy()
+    expect(screen.getByText(/Context, not a cause/)).toBeTruthy()
+    unmount()
+    render(<ScoutingReportView game={game} report={row({ line: { ...row().line, watch } })} watching={false} onToggleWatch={() => {}} now={now} />)
+    expect(screen.queryByTestId('watch-panel')).toBeNull()
+  })
+
   it('shows the no-explanation copy when nothing was verified', () => {
     const r = row({ status: 'no_explanation', signals: [], text: { ...row().text, headline: 'No clear explanation for this move yet.', cards: [] } })
     render(<ScoutingReportView game={game} report={r} watching={false} onToggleWatch={() => {}} now={now} />)

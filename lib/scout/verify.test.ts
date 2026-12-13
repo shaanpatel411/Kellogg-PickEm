@@ -133,6 +133,41 @@ describe('computePull', () => {
   it('is neutral with nothing kept', () => expect(computePull([])).toEqual({ home: 0, away: 0, pricedIn: 0, lean: 0 }))
 })
 
+describe('lineFacts: what to watch (context when nothing explains the line)', () => {
+  it('gives each team\'s last result, away team first', () => {
+    const w = lineFacts(fixtureBundle(), []).watch!
+    expect(w.results).toEqual([
+      { team: 'SF', opponent: 'SEA', home: true, score: 31, oppScore: 10, cover: 18 },
+      { team: 'GB', opponent: 'DET', home: false, score: 14, oppScore: 34, cover: -17 },
+    ])
+  })
+
+  it('lists the injury report: QB, then skill positions, then the rest; most serious first; 3 per team', () => {
+    const b = fixtureBundle()
+    b.injuries = [
+      { team: 'GB', player: 'A Guard', position: 'G', status: 'Out', prevStatus: null, updated: '2026-12-13T19:00Z' },
+      { team: 'GB', player: 'Jordan Love', position: 'QB', status: 'Questionable', prevStatus: null, updated: '2026-12-13T19:00Z' },
+      { team: 'GB', player: 'A Receiver', position: 'WR', status: 'Doubtful', prevStatus: null, updated: '2026-12-13T19:00Z' },
+      { team: 'GB', player: 'A Linebacker', position: 'LB', status: 'Out', prevStatus: null, updated: '2026-12-13T19:00Z' },
+      { team: 'GB', player: 'Fine Guy', position: 'TE', status: 'Active', prevStatus: null, updated: '2026-12-13T19:00Z' },
+      { team: 'SF', player: 'Kurtis Rourke', position: 'QB', status: 'Out', prevStatus: null, updated: '2026-12-13T20:32Z' },
+    ]
+    expect(lineFacts(b, []).watch!.injuries.map(i => `${i.team} ${i.position} ${i.player} ${i.status}`)).toEqual([
+      'SF QB Kurtis Rourke Out',
+      'GB QB Jordan Love Questionable',
+      'GB WR A Receiver Doubtful',
+      'GB G A Guard Out',
+    ])
+  })
+
+  it('says since when the line has been steady, only if it has not moved', () => {
+    expect(lineFacts(fixtureBundle(), []).watch!.steadySince).toBeNull() // 3 → 4
+    const b = fixtureBundle()
+    b.snapshots = b.snapshots.map(x => ({ ...x, home_spread: 3 }))
+    expect(lineFacts(b, []).watch!.steadySince).toBe('2026-12-12T12:00:00Z')
+  })
+})
+
 describe('lineFacts', () => {
   it('summarises market, our first reading as the open, agreement, key crossings and the biggest mover', () => {
     const f = lineFacts(fixtureBundle(), [move, injury])

@@ -15,7 +15,7 @@
 import type { ScoutBundle } from './data'
 import { crossedKeys, marketOf } from './market'
 import { injuryEvidenceId, lineSeries, recentResults } from './tools'
-import type { Findings, LineFacts, ProposedSignal, Pull } from './types'
+import type { Findings, LineFacts, ProposedSignal, Pull, WatchFacts } from './types'
 
 export const NUMBER_TOLERANCE = 0.25
 export const PRICED_IN_WINDOW_MS = 30 * 60_000
@@ -161,5 +161,26 @@ export function lineFacts(b: ScoutBundle, kept: ProposedSignal[]): LineFacts {
       cause: cause?.title ?? 'No clear cause',
     }
   }
-  return { pool: b.game.pool, market, opened, booksAgree, books, crossed, biggestMover, venue: b.game.venue, records: b.game.records }
+  const steadySince = market !== null && opened && opened.spread === market ? opened.at : null
+  return { pool: b.game.pool, market, opened, booksAgree, books, crossed, biggestMover, venue: b.game.venue, records: b.game.records, watch: watchFacts(b, steadySince) }
+}
+
+const POSITION_RANK = ['QB', 'RB', 'WR', 'TE']
+const STATUS_RANK = ['Out', 'Doubtful', 'Questionable']
+const INJURIES_PER_TEAM = 3
+
+/** What to watch: each team's last result and its injury report (away team first). */
+export function watchFacts(b: ScoutBundle, steadySince: string | null): WatchFacts {
+  const teams = [b.game.away, b.game.home]
+  const results = teams.flatMap(team => recentResults(b, team, 1))
+    .map(({ team, opponent, home, score, oppScore, cover }) => ({ team, opponent, home, score, oppScore, cover }))
+  const rank = (xs: string[], x: string | null) => { const i = xs.indexOf(x ?? ''); return i < 0 ? xs.length : i }
+  const injuries = teams.flatMap(team => b.injuries
+    .filter(i => i.team === team && STATUS_RANK.includes(i.status))
+    .map((i, order) => ({ i, order }))
+    .sort((x, y) => rank(POSITION_RANK, x.i.position) - rank(POSITION_RANK, y.i.position)
+      || rank(STATUS_RANK, x.i.status) - rank(STATUS_RANK, y.i.status) || x.order - y.order)
+    .slice(0, INJURIES_PER_TEAM)
+    .map(({ i }) => ({ team: i.team, player: i.player, position: i.position, status: i.status, updated: i.updated })))
+  return { steadySince, results, injuries }
 }

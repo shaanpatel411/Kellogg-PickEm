@@ -8,12 +8,17 @@ describe('planRuns', () => {
 
   it('drops games with nothing new', () => expect(planRuns([c('a', [])])).toEqual([]))
 
-  it('runs the most important changes first, then the soonest kickoff, capped at 6', () => {
+  it('scouts up to 20 games per check, so a Sunday-night re-post is covered in one pass', () => {
+    const many = Array.from({ length: 25 }, (_, i) => c(`g${i}`, ['line_move']))
+    expect(planRuns(many)).toHaveLength(20)
+  })
+
+  it('runs the most important changes first, then the soonest kickoff, up to the cap', () => {
     const plan = planRuns([
       c('stale', ['stale']), c('new', ['new_game']), c('news', ['news']),
       c('move-late', ['line_move'], '2026-12-21T18:00:00Z'), c('move-early', ['line_move'], '2026-12-18T01:15:00Z'),
       c('inj', ['injury_change']), c('x', ['stale']), c('y', ['stale']),
-    ])
+    ], 6)
     expect(plan.map(p => p.gameId)).toEqual(['move-early', 'move-late', 'inj', 'news', 'new', 'stale'])
     expect(plan[0].trigger).toBe('line_move')
   })
