@@ -10,6 +10,14 @@ import { linesPublishedPost, weekFinalPost, weeklyRecapPost } from './recap'
 
 const HOUR = 3600_000
 
+// Week-final cards land the Tuesday after the last game, 10am Central.
+function tuesdayAfter(ms: number): number {
+  const d = new Date(ms + 5 * HOUR)
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 16))
+  while (t.getUTCDay() !== 2 || t.getTime() < ms) t.setUTCDate(t.getUTCDate() + 1)
+  return t.getTime()
+}
+
 export async function postLeagueEvents(admin: SupabaseClient): Promise<number> {
   const { data: settings } = await admin.from('league_settings').select('season_year, weekly_prize').eq('id', 1).single()
   const season = settings?.season_year ?? 2026
@@ -45,7 +53,7 @@ export async function postLeagueEvents(admin: SupabaseClient): Promise<number> {
     const winless = cards.filter(c => c.w === 0 && c.l > 0).length
     if (!have.has(`week_final:${w.id}`)) {
       const f = weekFinalPost({ weekNumber: w.week_number, poolW, poolL, poolP, perfects, winless })
-      rows.push({ kind: f.kind, body: f.body, payload: f.payload, user_id: null, week_id: w.id, created_at: new Date(lastKick + 5 * HOUR).toISOString() })
+      rows.push({ kind: f.kind, body: f.body, payload: f.payload, user_id: null, week_id: w.id, created_at: new Date(tuesdayAfter(lastKick)).toISOString() })
     }
     if (!have.has(`weekly_recap:${w.id}`)) {
       const ww = weeklyWinnerList({ weeks: [w], games, picks, entries, prize: settings?.weekly_prize ?? 0 })[0]
@@ -72,7 +80,7 @@ export async function postLeagueEvents(admin: SupabaseClient): Promise<number> {
         mostBacked: top ? { ...describe(top), takers: top.users.length, total, result: top.result as 'win' | 'loss' | 'push' } : null,
         bestCall: best && best !== top ? { team: best.team, spread: describe(best).spread, takers: best.users.length, total, names: best.users.slice(0, 3).map(nameOf) } : null,
       })
-      rows.push({ kind: recap.kind, body: recap.body, payload: { title: recap.title }, user_id: null, week_id: w.id, created_at: new Date(lastKick + 5 * HOUR + 60_000).toISOString() })
+      rows.push({ kind: recap.kind, body: recap.body, payload: { title: recap.title }, user_id: null, week_id: w.id, created_at: new Date(tuesdayAfter(lastKick) + 60_000).toISOString() })
     }
   }
   for (let i = 0; i < rows.length; i += 200) {

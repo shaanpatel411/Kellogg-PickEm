@@ -8,10 +8,12 @@ import { GlassButton } from '@/components/ui/GlassButton'
 import { Avatar } from '@/components/ui/Avatar'
 import { MegaphoneIcon, ChatIcon } from '@/components/ui/Icons'
 import { TabBar } from './TabBar'
-import { Overlay } from './Overlay'
 import { tabForPath } from './tabs'
+import { ChatPanel } from '@/components/social/ChatPanel'
+import { AnnouncementsPanel } from '@/components/social/AnnouncementsPanel'
+import { AccountPanel } from '@/components/account/AccountPanel'
 
-export interface ShellProfile { name: string; displayName: string; avatarColor: string }
+export interface ShellProfile { name: string; displayName: string; avatarColor: string; email: string }
 type Panel = 'announcements' | 'chat' | 'account' | null
 
 export function AppShell({ profile, leagueLabel, children, panels }: {
@@ -28,12 +30,9 @@ export function AppShell({ profile, leagueLabel, children, panels }: {
     if (!panel) return null
     const custom = panels?.[panel]
     if (custom) return custom(close)
-    const titles = { announcements: 'Announcements', chat: 'Chat', account: 'Account' } as const
-    return (
-      <Overlay title={titles[panel]} subtitle={leagueLabel} onClose={close}>
-        <div style={{ padding: 32, textAlign: 'center', color: theme.labelSecondary, fontSize: 14 }}>Coming soon.</div>
-      </Overlay>
-    )
+    if (panel === 'chat') return <ChatPanel onClose={close} />
+    if (panel === 'announcements') return <AnnouncementsPanel onClose={close} leagueLabel={leagueLabel} />
+    return <AccountPanel onClose={close} email={profile.email} />
   }
 
   return (

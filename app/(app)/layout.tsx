@@ -15,15 +15,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ])
 
   return (
+    <LeagueProvider me={user.id}>
     <AppShell
       profile={{
         name: profile?.name ?? user.email ?? 'Player',
         displayName: profile?.display_name ?? profile?.name ?? 'Player',
         avatarColor: profile?.avatar_color ?? '#4E2A84',
+        email: user.email ?? '',
       }}
       leagueLabel={`${settings?.league_name ?? "Kellogg Pick'Em"} ${settings?.season_year ?? ''}`.trim()}
     >
-      <LeagueProvider me={user.id}><SeasonProvider>{children}</SeasonProvider></LeagueProvider>
+      <SeasonProvider>{children}</SeasonProvider>
     </AppShell>
+    </LeagueProvider>
   )
 }
