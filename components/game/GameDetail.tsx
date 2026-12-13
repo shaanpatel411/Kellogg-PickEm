@@ -40,25 +40,40 @@ export function GameDetail({ games, gameId, myPicks, allPicks, players, me, onCl
   const mine = new Set(myPicks.map(p => p.game_id))
   const strip = [...games].sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.kickoff_time.localeCompare(b.kickoff_time))
 
+  const pickedCount = strip.filter(g => mine.has(g.id)).length
   const topBar = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'calc(max(12px, env(safe-area-inset-top)) + 4px) 12px 0' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 10px 0' }}>
       <GlassButton ariaLabel="Close" onClick={onClose} background="rgba(255,255,255,0.18)">
         <CloseIcon size={16} strokeWidth={2.5} color="#FFF" />
       </GlassButton>
-      <div className="scrollbar-hide" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0' }}>
-        {strip.map((g, i) => (
-          <span key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {i === myPicks.length && myPicks.length > 0 && <span style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />}
-            <button onClick={() => setCurrentId(g.id)} style={{
-              display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 999, border: 'none', cursor: 'pointer', flexShrink: 0,
-              background: g.id === game.id ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.12)', color: '#FFF', fontSize: 10, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap',
-            }}>
-              <TeamLogo code={g.away_team} size={14} />
-              {g.status === 'final' ? 'FINAL' : g.status === 'in_progress' ? quarterLabel(g.status, g.period, g.clock).split(' · ')[0] : kickoffLabel(g.kickoff_time)}
-              <TeamLogo code={g.home_team} size={14} />
-            </button>
-          </span>
-        ))}
+      <div className="scrollbar-hide" style={{
+        flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, overflowX: 'auto', padding: '2px 26px 2px 10px',
+        maskImage: 'linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%)',
+        WebkitMaskImage: 'linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%)',
+      }}>
+        {strip.map((g, i) => {
+          const current = g.id === game.id
+          const picked = mine.has(g.id)
+          return (
+            <span key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              {i === 0 && pickedCount > 0 && <YourGames />}
+              {i === pickedCount && pickedCount > 0 && <span aria-hidden style={{ width: 3, height: 26, borderRadius: 2, background: 'rgba(255,255,255,0.38)', flexShrink: 0 }} />}
+              <button data-chip={g.id} onClick={() => setCurrentId(g.id)} aria-current={current ? 'true' : undefined} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0, padding: '10px 15px', borderRadius: 22, border: 'none', cursor: 'pointer',
+                background: current ? 'rgba(255,255,255,0.20)' : picked ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.08)',
+                boxShadow: current ? 'inset 0 0 0 1px rgba(255,255,255,0.25)' : 'none',
+                opacity: current ? 1 : picked ? 0.85 : 0.7, color: '#FFF', fontSize: 12.5, fontWeight: 700, fontFamily: 'inherit',
+                whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', transition: 'background .3s ease, opacity .3s ease',
+              }}>
+                <TeamLogo code={g.away_team} size={18} />
+                <span style={{ opacity: 0.85, fontWeight: g.status === 'final' ? 800 : 600, fontSize: g.status === 'final' ? 10.5 : 11.5 }}>
+                  {g.status === 'final' ? 'FINAL' : g.status === 'in_progress' ? quarterLabel(g.status, g.period, g.clock).split(' · ')[0] : kickoffLabel(g.kickoff_time)}
+                </span>
+                <TeamLogo code={g.home_team} size={18} />
+              </button>
+            </span>
+          )
+        })}
       </div>
     </div>
   )
@@ -66,21 +81,21 @@ export function GameDetail({ games, gameId, myPicks, allPicks, players, me, onCl
   // Before kickoff: the Scouting Report. After kickoff: the live game view.
   if (scouting) {
     return (
-      <div role="dialog" aria-modal="true" aria-label={`Scouting report: ${game.away_team} at ${game.home_team}`} style={{ position: 'fixed', inset: 0, zIndex: 130, background: SCOUT.bg, display: 'flex', flexDirection: 'column', fontFamily: FONT_BODY, animation: 'popIn 200ms ease' }}>
-        <div style={{ flexShrink: 0, background: `linear-gradient(165deg, ${teamColors(game.away_team).primary}AA 0%, ${SCOUT.bg} 70%, ${teamColors(game.home_team).primary}AA 140%)`, paddingBottom: 6 }}>{topBar}</div>
+      <Frame onClose={onClose} label={`Scouting report: ${game.away_team} at ${game.home_team}`} background={SCOUT.bg} dark>
+        <div style={{ flexShrink: 0, background: `linear-gradient(165deg, ${teamColors(game.away_team).primary}AA 0%, ${SCOUT.bg} 70%, ${teamColors(game.home_team).primary}AA 140%)`, paddingBottom: 8 }}>{topBar}</div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
           <ScoutingReport key={game.id} game={game} me={me} />
         </div>
-      </div>
+      </Frame>
     )
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${game.away_team} at ${game.home_team}`} style={{ position: 'fixed', inset: 0, zIndex: 130, background: theme.bg, display: 'flex', flexDirection: 'column', fontFamily: FONT_BODY, animation: 'popIn 200ms ease' }}>
+    <Frame onClose={onClose} label={`${game.away_team} at ${game.home_team}`} background="rgba(246,246,248,0.5)">
       <Hero game={game} summary={summary} myPick={myPicks.find(p => p.game_id === game.id)?.picked_team ?? null}>
         {topBar}
       </Hero>
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: theme.bg }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <div style={{ maxWidth: 680, margin: '0 auto', padding: '10px 12px 40px' }}>
           <SegmentedControl options={[{ id: 'stats', label: 'Stats' }, { id: 'plays', label: 'Plays' }, { id: 'sides', label: 'Sides' }]} value={tab} onChange={setTab} />
           <div style={{ marginTop: 12 }}>
@@ -89,6 +104,41 @@ export function GameDetail({ games, gameId, myPicks, allPicks, players, me, onCl
             {tab === 'sides' && <SidesTab game={game} allPicks={allPicks} players={players} me={me} />}
           </div>
         </div>
+      </div>
+    </Frame>
+  )
+}
+
+function YourGames() {
+  return (
+    <span aria-hidden style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, fontSize: 7.5, lineHeight: 1.15, letterSpacing: '0.09em', color: 'rgba(255,255,255,0.62)', fontFamily: FONT_DISPLAY }}>
+      <span>YOUR</span><span>GAMES</span>
+    </span>
+  )
+}
+
+// Super Bob's game sheet: a floating glass card (inset from the safe areas,
+// 26px corners) over a lightly dimmed, blurred page. Tapping outside closes.
+function Frame({ onClose, label, background, dark = false, children }: {
+  onClose: () => void; label: string; background: string; dark?: boolean; children: React.ReactNode
+}) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 130, fontFamily: FONT_BODY }}>
+      <div data-testid="game-detail-backdrop" onClick={onClose} aria-hidden style={{
+        position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.18)',
+        backdropFilter: 'blur(2px)', WebkitBackdropFilter: 'blur(2px)', animation: 'fadeIn 250ms ease',
+      }} />
+      <div role="dialog" aria-modal="true" aria-label={label} style={{
+        position: 'absolute', top: 'calc(env(safe-area-inset-top) + 16px)', bottom: 'calc(env(safe-area-inset-bottom) + 28px)',
+        left: '50%', transform: 'translateX(-50%)', width: 'min(560px, calc(100vw - 2 * max(10px, env(safe-area-inset-left))))',
+        borderRadius: 26, overflow: 'hidden', display: 'flex', flexDirection: 'column', color: dark ? '#F4F4F6' : theme.label,
+        backgroundColor: background, backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)',
+        boxShadow: dark
+          ? '0 2px 8px rgba(0,0,0,0.5), 0 5px 18px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.14)'
+          : '0 2px 8px rgba(0,0,0,0.12), 0 5px 18px rgba(0,0,0,0.16), inset 0 1px 1.5px rgba(255,255,255,0.72)',
+        animation: 'gameSheetIn 320ms cubic-bezier(.22,1,.36,1)',
+      }}>
+        {children}
       </div>
     </div>
   )
