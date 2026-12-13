@@ -36,6 +36,20 @@ describe('templateText', () => {
     expect(templateText(facts(), [], pull(0, 0), teams).headline).toBe(NO_EXPLANATION)
   })
 
+  it('lists several key numbers naturally', () => {
+    expect(templateText(facts({ crossed: [3, 7, 10] }), [], pull(0, 0), teams).lineExplain).toMatch(/across the key numbers 3, 7 and 10\.$/)
+  })
+
+  it('does not ask for an explanation when nothing moved', () => {
+    const t = templateText(facts({ pool: null, market: -2, opened: { spread: -2, at: null }, crossed: [] }), [], pull(0, 0), teams)
+    expect(t.headline).toBe('Nothing is moving this line right now.')
+  })
+
+  it('a no-signal read still says where the line opened and sits now', () => {
+    const t = templateText(facts(), [], pull(0, 0), teams)
+    expect(t.read).toBe('SF is a point cheaper here than in Vegas. Vegas opened SF −2 and now has SF −3.5. No clear explanation for this move yet.')
+  })
+
   it('handles a market with too few books', () => {
     expect(templateText(facts({ market: null }), [], pull(0, 0), teams).lineHeadline).toBe('Not enough books on this game yet')
   })

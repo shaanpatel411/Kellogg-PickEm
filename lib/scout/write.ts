@@ -9,6 +9,7 @@ import type { LineFacts, ProposedSignal, Pull, ReportText } from './types'
 
 export const WRITER_MODEL = 'claude-haiku-5-5'
 export const NO_EXPLANATION = 'No clear explanation for this move yet.'
+export const NO_MOVE = 'Nothing is moving this line right now.'
 
 type Teams = { home: string; away: string }
 export interface WriterClient { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> }
@@ -26,7 +27,9 @@ function lineFor(teams: Teams, homeLine: number, homeFavored: boolean): string {
 function lineCopy(f: LineFacts, teams: Teams): { lineHeadline: string; lineExplain: string } {
   if (f.market === null) return { lineHeadline: 'Not enough books on this game yet', lineExplain: 'We need at least two sportsbooks to call it a market.' }
   const fav = f.market <= 0
-  const across = f.crossed.length ? `, across the key number ${f.crossed.join(' and ')}` : ''
+  const across = f.crossed.length === 0 ? ''
+    : f.crossed.length === 1 ? `, across the key number ${f.crossed[0]}`
+    : `, across the key numbers ${f.crossed.slice(0, -1).join(', ')} and ${f.crossed.at(-1)}`
 
   if (f.pool === null) {
     const explainOpen = f.opened ? `Vegas opened ${lineFor(teams, f.opened.spread, fav)} and now has ${lineFor(teams, f.market, fav)}${across}.` : `Vegas has ${lineFor(teams, f.market, fav)}.`
@@ -42,8 +45,11 @@ function lineCopy(f: LineFacts, teams: Teams): { lineHeadline: string; lineExpla
   return { lineHeadline: `${gap > 0 ? teams.home : teams.away} is ${pts(Math.abs(gap))} cheaper here than in Vegas`, lineExplain }
 }
 
-function causesHeadline(kept: ProposedSignal[], pull: Pull, teams: Teams): string {
-  if (kept.length === 0) return NO_EXPLANATION
+const unmoved = (f: LineFacts) =>
+  f.market !== null && (f.opened?.spread ?? f.market) === f.market && (f.pool ?? f.market) === f.market
+
+function causesHeadline(kept: ProposedSignal[], pull: Pull, teams: Teams, facts: LineFacts): string {
+  if (kept.length === 0) return unmoved(facts) ? NO_MOVE : NO_EXPLANATION
   const { home, away, pricedIn } = pull
   if (home + away + pricedIn === 0) return 'The line moved, but nothing in the news explains it yet.'
   if (home + away === 0) return 'What moved it is already priced in.'
@@ -55,10 +61,13 @@ function causesHeadline(kept: ProposedSignal[], pull: Pull, teams: Teams): strin
 
 export function templateText(facts: LineFacts, kept: ProposedSignal[], pull: Pull, teams: Teams): ReportText {
   const { lineHeadline, lineExplain } = lineCopy(facts, teams)
-  const headline = causesHeadline(kept, pull, teams)
+  const headline = causesHeadline(kept, pull, teams, facts)
   const causes = kept.filter(s => s.kind !== 'line_move').map(s => s.title)
+  const fav = (facts.market ?? 0) <= 0
+  const path = facts.market !== null && facts.opened && facts.opened.spread !== facts.market
+    ? ` Vegas opened ${lineFor(teams, facts.opened.spread, fav)} and now has ${lineFor(teams, facts.market, fav)}.` : ''
   const read = kept.length === 0
-    ? `${lineHeadline}. ${NO_EXPLANATION}`
+    ? `${lineHeadline}.${path} ${headline}`
     : `${lineHeadline}. ${headline}${causes.length ? ` The factors: ${causes.join('; ')}.` : ''}`
   return { headline, lineHeadline, lineExplain, cards: kept.map(s => ({ title: s.title, detail: s.detail })), read }
 }
