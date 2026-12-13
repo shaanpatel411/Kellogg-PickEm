@@ -47,6 +47,17 @@ describe('numbersOk', () => {
   it('collects numbers from the writer input', () => expect(allowedNumbers({ a: -3.5, b: 'week 14' })).toEqual(new Set(['3.5', '14'])))
 })
 
+describe('write: headline', () => {
+  it('ignores a model headline that disagrees with the verified counts', async () => {
+    const lineOnly = [sig('toward_away', 'line_move', 'Line moved toward GB')]
+    const out = await write(facts(), lineOnly, pull(0, 0), teams, { create: async () => ({
+      content: [{ type: 'text', text: JSON.stringify({ headline: 'One thing tilts it toward GB.', cards: [{ title: 'Line moved', detail: 'x' }], read: 'The line moved.' }) }],
+      stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 },
+    }) as never })
+    expect(out.text.headline).toBe('The line moved, but nothing in the news explains it yet.')
+  })
+})
+
 describe('write', () => {
   const kept = [sig('toward_away')]
   const reply = (obj: unknown, stop_reason = 'end_turn') => ({
@@ -61,6 +72,7 @@ describe('write', () => {
     })))
     expect(out.usedFallback).toBe(false)
     expect(out.text.read).toMatch(/Green Bay/)
+    expect(out.text.headline).toBe('One thing tilts it toward GB.') // 02 headline is always template (matches The Pull)
     expect(out.text.lineHeadline).toBe('SF is a point cheaper here than in Vegas') // 01 is always template
   })
 

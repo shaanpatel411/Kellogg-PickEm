@@ -2,7 +2,8 @@
 // signals and code-computed line facts, and it only rephrases them. A code
 // post-check then rejects any prose containing a number that was not in its
 // input; on any problem we fall back to the templates below.
-// Section 01 copy is always templated: it's pure arithmetic, no model needed.
+// Section 01 copy and the 02 headline are always templated: they are arithmetic
+// on verified counts (the headline must agree with The Pull), so no model is needed.
 import type Anthropic from '@anthropic-ai/sdk'
 import type { LineFacts, ProposedSignal, Pull, ReportText } from './types'
 
@@ -76,19 +77,20 @@ Rules:
 - Use only information in the input. Do not write any number that does not appear in the input.
 - Never recommend a side or predict the outcome. It is not a pick.
 - Plain, confident, conversational. No hype, no betting jargon beyond "line", "points", "spread".
+- Never speculate about causes that are not in the signals. If a move has no cause in the input, say plainly that nothing in the data explains it.
+- Do not mention picks, bets or what anyone should do.
+- Write spreads with the team name (e.g. "CAR -6"), never a bare signed number.
 Return:
-- headline: one or two short sentences on which way the causes lean, e.g. "Two things tilt it toward SF. One pushes back." (if there are no signals: "${NO_EXPLANATION}")
 - cards: exactly one per input signal, same order. title under 60 characters; detail one sentence.
-- read: 3 to 4 sentences tying the line and the signals together.`
+- read: 3 to 4 sentences tying the line and the signals together. The input's section_02_headline states how the verified causes lean; stay consistent with it.`
 
 const OUTPUT_SCHEMA = {
   type: 'object',
   properties: {
-    headline: { type: 'string' },
     cards: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, detail: { type: 'string' } }, required: ['title', 'detail'], additionalProperties: false } },
     read: { type: 'string' },
   },
-  required: ['headline', 'cards', 'read'],
+  required: ['cards', 'read'],
   additionalProperties: false,
 }
 
@@ -106,6 +108,7 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
     pool_home_line: facts.pool, market_home_line: facts.market, opening_home_line: facts.opened?.spread ?? null,
     books_agreeing: facts.booksAgree, books: facts.books, key_numbers_crossed: facts.crossed,
     section_01_headline: base.lineHeadline,
+    section_02_headline: base.headline,
     lean: { [teams.home]: pull.home, [teams.away]: pull.away, priced_in: pull.pricedIn },
     signals: kept.map(s => ({ kind: s.kind, favors: side(s.direction), title: s.title, detail: s.detail, moved_points: s.claims?.moved_points ?? null })),
   }
@@ -126,7 +129,7 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
   usage.output = msg.usage?.output_tokens ?? 0
   if (msg.stop_reason === 'refusal') return fallback('refusal')
 
-  let out: { headline?: unknown; cards?: unknown; read?: unknown }
+  let out: { cards?: unknown; read?: unknown }
   try {
     const textBlock = msg.content.find(b => b.type === 'text') as { text: string } | undefined
     out = JSON.parse(textBlock?.text ?? '')
@@ -134,16 +137,16 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
     return fallback('parse: output was not JSON')
   }
   const cards = Array.isArray(out.cards) ? (out.cards as { title?: unknown; detail?: unknown }[]) : []
-  if (typeof out.headline !== 'string' || typeof out.read !== 'string' || cards.length !== kept.length ||
+  if (typeof out.read !== 'string' || cards.length !== kept.length ||
       !cards.every(c => typeof c.title === 'string' && typeof c.detail === 'string')) {
-    return fallback('shape: headline/read missing or card count mismatch')
+    return fallback('shape: read missing or card count mismatch')
   }
   const allowed = allowedNumbers(input)
-  const prose = [out.headline, out.read, ...cards.flatMap(c => [c.title as string, c.detail as string])]
+  const prose = [out.read, ...cards.flatMap(c => [c.title as string, c.detail as string])]
   if (!prose.every(p => numbersOk(p, allowed))) return fallback('numbers: prose contained a number not in the input')
 
   return {
-    text: { ...base, headline: out.headline, read: out.read, cards: cards.map(c => ({ title: c.title as string, detail: c.detail as string })) },
+    text: { ...base, read: out.read, cards: cards.map(c => ({ title: c.title as string, detail: c.detail as string })) },
     usedFallback: false,
     usage,
   }
