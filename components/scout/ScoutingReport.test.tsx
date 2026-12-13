@@ -63,13 +63,16 @@ describe('ScoutingReportView', () => {
     expect(screen.getByText(/Pool line locks Tuesday/)).toBeTruthy()
   })
 
-  it('tags a recent-result card as LIKELY and leaves confirmed causes untagged', () => {
+  it('marks a recent-result card LIKELY in its direction chip and leaves confirmed causes untagged', () => {
     const r = row({
       signals: [...row().signals, { kind: 'result', title: 'GB lost to DET 34-14', detail: 'GB missed the spread by 17.', direction: 'toward_away', evidence: ['z'] }],
       text: { ...row().text, cards: [...row().text.cards, { title: 'GB lost to DET 34-14', detail: 'GB missed the spread by 17.' }] },
     })
     render(<ScoutingReportView game={game} report={r} watching={false} onToggleWatch={() => {}} now={now} />)
-    expect(screen.getAllByText('LIKELY')).toHaveLength(1)
+    // one chip, in the same spot as "→ SF" / "PRICED IN" on the other cards
+    expect(screen.getByText('LIKELY → SF')).toBeTruthy()
+    expect(screen.queryByText('LIKELY')).toBeNull()
+    expect(screen.getAllByText('→ SF')).toHaveLength(2)
     expect(screen.getByLabelText('Result')).toBeTruthy()
   })
 

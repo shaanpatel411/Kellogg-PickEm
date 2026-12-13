@@ -329,23 +329,21 @@ function MovingSection({ game, report }: { game: GameLite; report: ReportRow }) 
           const k = KIND[s.kind]
           const card = report.text.cards[i] ?? { title: s.title, detail: s.detail }
           const team = s.direction === 'toward_home' ? game.home_team : s.direction === 'toward_away' ? game.away_team : null
+          const likely = s.kind === 'result'
           return (
             <Card key={i} style={{ display: 'flex', gap: 12, padding: '14px 14px 14px 12px', borderRadius: 18 }}>
               <div data-testid="signal-card" aria-label={k.label} style={{ width: 36, height: 36, borderRadius: 11, flexShrink: 0, display: 'grid', placeItems: 'center', background: `${k.color}1F`, color: k.color, fontSize: 16, fontWeight: 800 }}>{k.glyph}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                {s.kind === 'result' && (
-                  <span title="Timing and direction fit, but nothing confirms this caused the move" style={{
-                    display: 'inline-block', marginBottom: 6, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.12em', padding: '2px 7px', borderRadius: 999,
-                    color: SCOUT.dim, border: '1px dashed rgba(255,255,255,0.32)',
-                  }}>LIKELY</span>
-                )}
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', flex: 1, minWidth: 0, lineHeight: 1.3 }}>{card.title}</div>
-                  <span style={{
-                    fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '4px 8px', borderRadius: 999, flexShrink: 0, marginTop: 1,
+                  <span title={likely ? 'Timing and direction fit, but nothing confirms this caused the move' : undefined} style={{
+                    fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: likely && team ? '3px 7px' : '4px 8px', borderRadius: 999, flexShrink: 0, marginTop: 1, whiteSpace: 'nowrap',
                     background: team ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.08)', color: team ? lighten(teamColors(team).primary) : SCOUT.dim,
-                    boxShadow: team ? `inset 0 0 0 1px ${lighten(teamColors(team).primary)}55` : 'none',
-                  }}>{team ? `→ ${team}` : 'PRICED IN'}</span>
+                    // A likely cause gets a dashed outline: same spot, visibly less certain.
+                    ...(likely && team
+                      ? { border: `1px dashed ${lighten(teamColors(team).primary)}99` }
+                      : { boxShadow: team ? `inset 0 0 0 1px ${lighten(teamColors(team).primary)}55` : 'none' }),
+                  }}>{team ? `${likely ? 'LIKELY ' : ''}→ ${team}` : 'PRICED IN'}</span>
                 </div>
                 <div style={{ fontSize: 13.5, color: SCOUT.dim, marginTop: 4, lineHeight: 1.45 }}>{card.detail}</div>
               </div>
