@@ -2,7 +2,8 @@
 //   investigate (agent) → verify (code) → write (small model + post-check).
 
 export type Direction = 'toward_home' | 'toward_away' | 'priced_in'
-export type SignalKind = 'line_move' | 'injury' | 'trend' | 'news'
+/** 'result' = a recent game result; shown as LIKELY (timing + direction checked, not a confirmed cause). */
+export type SignalKind = 'line_move' | 'injury' | 'news' | 'result'
 export type Trigger = 'new_game' | 'line_move' | 'injury_change' | 'news' | 'stale' | 'manual'
 
 /** What the investigator proposes. Nothing here is trusted until verify() passes it. */

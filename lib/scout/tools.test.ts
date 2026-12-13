@@ -35,9 +35,14 @@ describe('runTool', () => {
     expect(runTool(b, 'get_news', { team: 'SF' }).evidenceIds).toEqual([])
   })
 
-  it('get_recent_ats returns the last n results, newest first', () => {
-    const r = runTool(b, 'get_recent_ats', { team: 'SF', n: 3 })
-    expect(r.evidenceIds).toEqual(['ats:SF:13', 'ats:SF:12', 'ats:SF:11'])
+  it('get_recent_results returns the last 3 games, newest first, with score, spread and end time', () => {
+    const r = runTool(b, 'get_recent_results', { team: 'SF' })
+    expect(r.evidenceIds).toEqual(['res:SF:14', 'res:SF:13', 'res:SF:12'])
+    expect((r.content as unknown[])[0]).toEqual({
+      evidence_id: 'res:SF:14', week: 14, opponent: 'SEA', home_or_away: 'home', result: 'W 31-10',
+      team_line: -3, beat_spread_by: 18, ended_at: '2026-12-12T16:30:00Z',
+    })
+    expect(runTool(b, 'get_recent_results', { team: 'GB' }).evidenceIds).toEqual(['res:GB:13'])
   })
 
   it('get_game_context describes the matchup', () => {
@@ -58,7 +63,7 @@ describe('runTool', () => {
 describe('TOOL_DEFS', () => {
   it('defines the five read tools plus submit_findings, all strict', () => {
     expect(TOOL_DEFS.map(t => t.name)).toEqual([
-      'get_line_history', 'get_injuries', 'get_news', 'get_recent_ats', 'get_game_context', 'submit_findings',
+      'get_line_history', 'get_injuries', 'get_news', 'get_recent_results', 'get_game_context', 'submit_findings',
     ])
     for (const t of TOOL_DEFS) {
       expect(t.strict).toBe(true)

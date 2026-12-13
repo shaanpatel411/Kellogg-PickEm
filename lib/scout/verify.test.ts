@@ -6,7 +6,7 @@ import type { ProposedSignal } from './types'
 const L1 = 'line:2026-12-12T12:00:00Z'
 const L2 = 'line:2026-12-12T18:00:00Z'
 const INJ = 'inj:GB:jordan-love:2026-12-12T15:00:00Z'
-const seen = new Set(['open', L1, L2, INJ, 'news:101', 'ats:SF:13'])
+const seen = new Set(['open', L1, L2, INJ, 'news:101', 'res:SF:14', 'res:SF:13', 'res:SF:12', 'res:GB:13'])
 
 const move: ProposedSignal = {
   kind: 'line_move', title: 'Line moved toward SF', detail: 'GB +3 to +4.', direction: 'toward_away',
@@ -58,8 +58,60 @@ describe('verify', () => {
     expect(run({ ...move, evidence: [L2], claims: {} }).decisions[0].reason).toMatch(/^direction/)
   })
 
-  it('lets trend signals through on evidence alone', () => {
-    expect(run({ kind: 'trend', title: 'SF covered 2 of 3', detail: 'x', direction: 'toward_away', evidence: ['ats:SF:13'] }).kept).toHaveLength(1)
+})
+
+describe('verify: recent results (labeled Likely)', () => {
+  // SF beat SEA 31-10 as 3-point favorites (beat the spread by 18); that game ended
+  // Sat 16:30, between the 12:00 and 18:00 readings, and the line moved toward SF.
+  const result: ProposedSignal = {
+    kind: 'result', title: 'SF beat SEA 31-10', detail: 'SF won by 21 as 3-point favorites.', direction: 'toward_away',
+    evidence: ['res:SF:14', L1, L2], claims: { event_time: '2026-12-12T16:30:00Z', move_time: '2026-12-12T18:00:00Z' },
+  }
+  const reason = (s: ProposedSignal) => run(s).decisions[0].reason
+
+  it('keeps a recent, decisive result that ended between the readings and matches the move', () => {
+    expect(run(result).kept).toHaveLength(1)
+  })
+
+  it('drops a result pointed at the wrong team', () => {
+    expect(reason({ ...result, direction: 'toward_home' })).toMatch(/^direction/)
+  })
+
+  it('drops a result when the cited readings moved the other way', () => {
+    // GB lost by 20 as 3-point dogs → toward SF; but open 2.5 → 3 → 4 all move toward SF, so build a contrary bundle.
+    const b = fixtureBundle({ opener: { spread: 5, at: null } })
+    expect(run({ ...result, evidence: ['res:SF:14', 'open', L2] }, b).decisions[0].reason).toMatch(/^direction/)
+  })
+
+  it('drops a result from a game that ended after the move', () => {
+    expect(reason({ ...result, evidence: ['res:SF:14', 'open', L1] })).toMatch(/^timing/)
+  })
+
+  it('drops a result the earlier reading already reflected, but allows it against the open', () => {
+    const gb: ProposedSignal = { ...result, title: 'GB lost to DET 34-14', detail: 'GB lost by 20 as 3-point underdogs.', evidence: ['res:GB:13', L1, L2] }
+    expect(reason(gb)).toMatch(/^timing/)
+    expect(run({ ...gb, evidence: ['res:GB:13', 'open', L2] }).kept).toHaveLength(1)
+  })
+
+  it('drops a result that beat or missed the spread by under 3', () => {
+    expect(reason({ ...result, title: 'SF lost at LAR', detail: 'SF lost 24-20.', direction: 'toward_home', evidence: ['res:SF:13', 'open', L2] })).toMatch(/^result/)
+  })
+
+  it('drops a result older than the team\'s two most recent games', () => {
+    expect(reason({ ...result, title: 'SF beat ARI', detail: 'SF won 27-17.', evidence: ['res:SF:12', 'open', L2] })).toMatch(/^result/)
+  })
+
+  it('never treats a result as priced in', () => {
+    expect(reason({ ...result, direction: 'priced_in' })).toMatch(/^direction/)
+  })
+
+  it('needs a cited result and two line readings', () => {
+    expect(reason({ ...result, evidence: [L1, L2] })).toMatch(/^result/)
+    expect(reason({ ...result, evidence: ['res:SF:14', L2] })).toMatch(/^direction/)
+  })
+
+  it('drops a result whose copy carries a number the game did not have', () => {
+    expect(reason({ ...result, detail: 'SF won by 24 as 3-point favorites.' })).toMatch(/^numbers/)
   })
 })
 

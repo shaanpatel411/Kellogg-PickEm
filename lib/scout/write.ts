@@ -55,6 +55,8 @@ function causesHeadline(kept: ProposedSignal[], pull: Pull, teams: Teams, facts:
   if (home + away === 0) return 'What moved it is already priced in.'
   if (home === away) return `The evidence is split between ${teams.home} and ${teams.away}.`
   const [main, other, side] = home > away ? [home, away, teams.home] : [away, home, teams.away]
+  const causes = kept.filter(s => s.kind !== 'line_move' && s.direction !== 'priced_in')
+  if (!other && causes.every(s => s.kind === 'result')) return `Recent results likely moved it toward ${side}.`
   const lead = `${count(main)} thing${main === 1 ? ' tilts' : 's tilt'} it toward ${side}.`
   return other ? `${lead} ${count(other)} push${other === 1 ? 'es' : ''} back.` : lead
 }
@@ -62,13 +64,17 @@ function causesHeadline(kept: ProposedSignal[], pull: Pull, teams: Teams, facts:
 export function templateText(facts: LineFacts, kept: ProposedSignal[], pull: Pull, teams: Teams): ReportText {
   const { lineHeadline, lineExplain } = lineCopy(facts, teams)
   const headline = causesHeadline(kept, pull, teams, facts)
-  const causes = kept.filter(s => s.kind !== 'line_move').map(s => s.title)
+  const causeSignals = kept.filter(s => s.kind !== 'line_move')
+  const onlyResults = causeSignals.length > 0 && causeSignals.every(s => s.kind === 'result')
+  const causes = causeSignals.map(s => (s.kind === 'result' && !onlyResults ? `${s.title} (likely)` : s.title))
+  const factors = !causes.length ? '' : onlyResults
+    ? ` Likely factor${causes.length > 1 ? 's' : ''}: ${causes.join('; ')}.` : ` The factors: ${causes.join('; ')}.`
   const fav = (facts.market ?? 0) <= 0
   const path = facts.market !== null && facts.opened && facts.opened.spread !== facts.market
     ? ` Vegas opened ${lineFor(teams, facts.opened.spread, fav)} and now has ${lineFor(teams, facts.market, fav)}.` : ''
   const read = kept.length === 0
     ? `${lineHeadline}.${path} ${headline}`
-    : `${lineHeadline}. ${headline}${causes.length ? ` The factors: ${causes.join('; ')}.` : ''}`
+    : `${lineHeadline}. ${headline}${factors}`
   return { headline, lineHeadline, lineExplain, cards: kept.map(s => ({ title: s.title, detail: s.detail })), read }
 }
 
@@ -90,6 +96,7 @@ Rules:
 - Do not mention picks, bets or what anyone should do.
 - Write spreads with the team name (e.g. "CAR -6"), never a bare signed number.
 - Never write clock times, dates, timestamps or evidence ids. Say "before the latest reading" or "after the move" instead.
+- Signals with likely: true are recent game results. Timing and direction fit, but nothing confirms they caused the move: always call them likely or probable factors ("likely", "probably"), never the cause. When a likely factor exists, do not also say nothing explains the move; say nothing confirms it.
 Return:
 - cards: exactly one per input signal, same order. title under 60 characters; detail one sentence.
 - read: 3 to 4 sentences tying the line and the signals together. The input's section_02_headline states how the verified causes lean; stay consistent with it.`
@@ -120,7 +127,7 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
     section_01_headline: base.lineHeadline,
     section_02_headline: base.headline,
     lean: { [teams.home]: pull.home, [teams.away]: pull.away, priced_in: pull.pricedIn },
-    signals: kept.map(s => ({ kind: s.kind, favors: side(s.direction), title: s.title, detail: s.detail, moved_points: s.claims?.moved_points ?? null })),
+    signals: kept.map(s => ({ kind: s.kind, likely: s.kind === 'result', favors: side(s.direction), title: s.title, detail: s.detail, moved_points: s.claims?.moved_points ?? null })),
   }
 
   let msg: Anthropic.Message

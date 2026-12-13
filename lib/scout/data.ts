@@ -18,7 +18,8 @@ export interface ScoutBundle {
   opener: { spread: number; at: string | null } | null
   injuries: { team: string; player: string; position: string | null; status: string; prevStatus: string | null; updated: string }[]
   news: { id: string; headline: string; description: string; published: string; teams: string[] }[]
-  ats: { team: string; week: number; result: 'W' | 'L' | 'P'; margin: number }[]
+  /** Completed games for both teams. spread = that team's line; cover = how much it beat (+) or missed (−) the spread by. */
+  results: { team: string; opponent: string; week: number; home: boolean; score: number; oppScore: number; spread: number; cover: number; endedAt: string }[]
 }
 
 type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -87,11 +88,11 @@ export async function loadBundle(admin: SupabaseClient, gameId: string, prev: Re
   const locked = !!(g.weeks as unknown as { lines_snapshot_at: string | null } | null)?.lines_snapshot_at
   const teams = { home: g.home_team as string, away: g.away_team as string }
 
-  const [snapRes, summary, odds, ats] = await Promise.all([
+  const [snapRes, summary, odds, results] = await Promise.all([
     admin.from('line_snapshots').select('captured_at, book, home_spread').eq('game_id', gameId).order('captured_at'),
     g.espn_event_id ? getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${g.espn_event_id}`) : null,
     g.espn_event_id ? getJson(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${g.espn_event_id}/competitions/${g.espn_event_id}/odds`) : null,
-    loadAts(admin, [teams.home, teams.away]),
+    loadResults(admin, [teams.home, teams.away]),
   ])
   const s = parseScoutSummary(summary, teams, prev)
   return {
@@ -103,26 +104,40 @@ export async function loadBundle(admin: SupabaseClient, gameId: string, prev: Re
     opener: parseOpener(odds),
     injuries: s.injuries,
     news: s.news,
-    ats,
+    results,
   }
 }
 
-/** ATS results from our own graded games (the pool's locked line), both teams. */
-async function loadAts(admin: SupabaseClient, teams: string[]): Promise<ScoutBundle['ats']> {
+/** No final-whistle time is stored; NFL games run about 3h10m, so we use a conservative 3.5h. */
+export const GAME_LENGTH_MS = 3.5 * 3_600_000
+
+/** Completed games for both teams, scored against the pool's locked line. */
+export async function loadResults(admin: SupabaseClient, teams: string[]): Promise<ScoutBundle['results']> {
   const list = teams.join(',')
   const { data } = await admin.from('games')
-    .select('home_team, away_team, spread, final_home_score, final_away_score, weeks(week_number)')
+    .select('home_team, away_team, spread, kickoff_time, final_home_score, final_away_score, weeks(week_number)')
     .eq('status', 'final').not('spread', 'is', null)
     .or(`home_team.in.(${list}),away_team.in.(${list})`)
-  const out: ScoutBundle['ats'] = []
-  for (const r of data ?? []) {
+  return resultsFromGames(data ?? [], teams)
+}
+
+type GameRow = { home_team: string; away_team: string; spread: number | string; kickoff_time: string; final_home_score: number | null; final_away_score: number | null; weeks: unknown }
+
+/** Pure: final game rows → one result row per (team in `teams`) per game. */
+export function resultsFromGames(rows: GameRow[], teams: string[]): ScoutBundle['results'] {
+  const out: ScoutBundle['results'] = []
+  for (const r of rows) {
     if (r.final_home_score === null || r.final_away_score === null) continue
-    const week = (r.weeks as unknown as { week_number: number } | null)?.week_number ?? 0
-    const homeMargin = r.final_home_score - r.final_away_score + Number(r.spread)
+    const week = (r.weeks as { week_number: number } | null)?.week_number ?? 0
+    const homeLine = Number(r.spread)
+    const endedAt = new Date(Date.parse(r.kickoff_time) + GAME_LENGTH_MS).toISOString().replace('.000Z', 'Z')
     for (const team of teams) {
-      if (team !== r.home_team && team !== r.away_team) continue
-      const margin = team === r.home_team ? homeMargin : -homeMargin
-      out.push({ team, week, margin, result: margin > 0 ? 'W' : margin < 0 ? 'L' : 'P' })
+      const home = team === r.home_team
+      if (!home && team !== r.away_team) continue
+      const score = home ? r.final_home_score : r.final_away_score
+      const oppScore = home ? r.final_away_score : r.final_home_score
+      const spread = home ? homeLine : -homeLine
+      out.push({ team, opponent: home ? r.away_team : r.home_team, week, home, score, oppScore, spread, cover: score - oppScore + spread, endedAt })
     }
   }
   return out

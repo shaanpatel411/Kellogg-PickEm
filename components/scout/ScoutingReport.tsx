@@ -316,7 +316,7 @@ const KIND: Record<ProposedSignal['kind'], { glyph: string; label: string; color
   line_move: { glyph: '↗', label: 'Line', color: '#64D2FF' },
   injury: { glyph: '✚', label: 'Injury', color: '#FF6961' },
   news: { glyph: '❝', label: 'News', color: '#FFD60A' },
-  trend: { glyph: '≋', label: 'Trend', color: '#30D158' },
+  result: { glyph: '±', label: 'Result', color: '#30D158' },
 }
 
 function MovingSection({ game, report }: { game: GameLite; report: ReportRow }) {
@@ -333,6 +333,12 @@ function MovingSection({ game, report }: { game: GameLite; report: ReportRow }) 
             <Card key={i} style={{ display: 'flex', gap: 12, padding: '14px 14px 14px 12px', borderRadius: 18 }}>
               <div data-testid="signal-card" aria-label={k.label} style={{ width: 36, height: 36, borderRadius: 11, flexShrink: 0, display: 'grid', placeItems: 'center', background: `${k.color}1F`, color: k.color, fontSize: 16, fontWeight: 800 }}>{k.glyph}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
+                {s.kind === 'result' && (
+                  <span title="Timing and direction fit, but nothing confirms this caused the move" style={{
+                    display: 'inline-block', marginBottom: 6, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.12em', padding: '2px 7px', borderRadius: 999,
+                    color: SCOUT.dim, border: '1px dashed rgba(255,255,255,0.32)',
+                  }}>LIKELY</span>
+                )}
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', flex: 1, minWidth: 0, lineHeight: 1.3 }}>{card.title}</div>
                   <span style={{

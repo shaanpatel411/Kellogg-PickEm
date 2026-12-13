@@ -50,6 +50,20 @@ describe('templateText', () => {
     expect(t.read).toBe('SF is a point cheaper here than in Vegas. Vegas opened SF −2 and now has SF −3.5. No clear explanation for this move yet.')
   })
 
+  it('says "likely" when recent results are the only causes', () => {
+    const kept = [sig('toward_home', 'result', 'SF beat SEA 31-10')]
+    const t = templateText(facts(), kept, pull(1, 0), teams)
+    expect(t.headline).toBe('Recent results likely moved it toward SF.')
+    expect(t.read).toBe('SF is a point cheaper here than in Vegas. Recent results likely moved it toward SF. Likely factor: SF beat SEA 31-10.')
+  })
+
+  it('keeps the counted headline when results mix with confirmed causes, and marks the likely ones', () => {
+    const kept = [sig('toward_home'), sig('toward_home', 'result', 'SF beat SEA 31-10')]
+    const t = templateText(facts(), kept, pull(2, 0), teams)
+    expect(t.headline).toBe('Two things tilt it toward SF.')
+    expect(t.read).toMatch(/The factors: Packers QB is questionable; SF beat SEA 31-10 \(likely\)\.$/)
+  })
+
   it('handles a market with too few books', () => {
     expect(templateText(facts({ market: null }), [], pull(0, 0), teams).lineHeadline).toBe('Not enough books on this game yet')
   })

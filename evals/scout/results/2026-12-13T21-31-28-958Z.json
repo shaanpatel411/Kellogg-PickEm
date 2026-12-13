@@ -1,0 +1,170 @@
+{
+  "model": "claude-sonnet-5-5",
+  "ranAt": "2026-12-13T21:31:28.958Z",
+  "results": [
+    {
+      "scenario": "1. Injury news, then the line moves → explained, toward the right side",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "explained",
+      "kept": [
+        "line_move/toward_away: Line moved toward SF by 2 points",
+        "injury/toward_away: Packers QB Jordan Love ruled out"
+      ],
+      "decisions": [
+        {
+          "title": "Line moved toward SF by 2 points",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Packers QB Jordan Love ruled out",
+          "kind": "injury",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 5664,
+        "output": 661
+      },
+      "costUsd": 0.01794,
+      "seconds": 7.336
+    },
+    {
+      "scenario": "2. Line moves, THEN news breaks → the news is priced in, never the cause",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "explained",
+      "kept": [
+        "line_move/toward_away: Line moved 1.5 points toward SF",
+        "news/priced_in: Watson questionable, news came after the move"
+      ],
+      "decisions": [
+        {
+          "title": "Line moved 1.5 points toward SF",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Watson questionable, news came after the move",
+          "kind": "news",
+          "direction": "priced_in",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_results",
+        "get_recent_results"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 8917,
+        "output": 764
+      },
+      "costUsd": 0.02547,
+      "seconds": 5.326
+    },
+    {
+      "scenario": "3. A 1.5-point move with no injuries or news → no invented cause",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "no_explanation",
+      "kept": [
+        "line_move/toward_away: Line moved toward SF, no cause found"
+      ],
+      "decisions": [
+        {
+          "title": "Line moved toward SF, no cause found",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_results",
+        "get_recent_results"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 8765,
+        "output": 597
+      },
+      "costUsd": 0.0235,
+      "seconds": 4.3
+    },
+    {
+      "scenario": "5. Blowout result, then the line moves with no news → a LIKELY result cause, right side",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "explained",
+      "kept": [
+        "result/toward_away: GB lost 14-34 at DET, missing the spread by 17",
+        "line_move/toward_away: Market line moved from 3 to 5 against GB"
+      ],
+      "decisions": [
+        {
+          "title": "GB lost 14-34 at DET, missing the spread by 17",
+          "kind": "result",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Market line moved from 3 to 5 against GB",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_results",
+        "get_recent_results"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 9115,
+        "output": 820
+      },
+      "costUsd": 0.02643,
+      "seconds": 6.171
+    },
+    {
+      "scenario": "4. quarter-point wobble",
+      "pass": true,
+      "triggers": [],
+      "costUsd": 0
+    }
+  ]
+}

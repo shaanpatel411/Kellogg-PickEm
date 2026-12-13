@@ -63,6 +63,16 @@ describe('ScoutingReportView', () => {
     expect(screen.getByText(/Pool line locks Tuesday/)).toBeTruthy()
   })
 
+  it('tags a recent-result card as LIKELY and leaves confirmed causes untagged', () => {
+    const r = row({
+      signals: [...row().signals, { kind: 'result', title: 'GB lost to DET 34-14', detail: 'GB missed the spread by 17.', direction: 'toward_away', evidence: ['z'] }],
+      text: { ...row().text, cards: [...row().text.cards, { title: 'GB lost to DET 34-14', detail: 'GB missed the spread by 17.' }] },
+    })
+    render(<ScoutingReportView game={game} report={r} watching={false} onToggleWatch={() => {}} now={now} />)
+    expect(screen.getAllByText('LIKELY')).toHaveLength(1)
+    expect(screen.getByLabelText('Result')).toBeTruthy()
+  })
+
   it('shows the no-explanation copy when nothing was verified', () => {
     const r = row({ status: 'no_explanation', signals: [], text: { ...row().text, headline: 'No clear explanation for this move yet.', cards: [] } })
     render(<ScoutingReportView game={game} report={r} watching={false} onToggleWatch={() => {}} now={now} />)

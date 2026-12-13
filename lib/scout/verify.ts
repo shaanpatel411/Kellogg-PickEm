@@ -7,13 +7,46 @@
 //   3. timing    — a cause that pushed the line happened before the move;
 //                  "priced in" means the move came first (or within 30 min)
 //   4. direction — a line_move's direction matches the sign of the real move
+//   5. results   — a recent result (shown as LIKELY) must be one of the team's
+//                  two latest games, beat/miss the spread by 3+, have ended
+//                  between the two cited readings, point the same way as both
+//                  the result and the real move, and quote only its own numbers
 import type { ScoutBundle } from './data'
 import { crossedKeys, marketOf } from './market'
-import { lineSeries } from './tools'
+import { lineSeries, recentResults } from './tools'
 import type { Findings, LineFacts, ProposedSignal, Pull } from './types'
 
 export const NUMBER_TOLERANCE = 0.25
 export const PRICED_IN_WINDOW_MS = 30 * 60_000
+export const RESULT_MIN_COVER = 3
+export const RESULT_RECENT_GAMES = 2
+
+const NUM = /\d+(?:\.\d+)?/g
+const nums = (xs: number[]) => new Set(xs.map(x => String(Math.abs(x))))
+
+function checkResult(s: ProposedSignal, b: ScoutBundle, cited: Reading[], actual: number | null): string | null {
+  const id = s.evidence.find(e => e.startsWith('res:'))
+  const [, team, week] = id?.split(':') ?? []
+  const r = b.results.find(x => x.team === team && String(x.week) === week)
+  if (!id || !r) return 'result: cites no recent result'
+  if (!recentResults(b, team, RESULT_RECENT_GAMES).includes(r)) return `result: not one of ${team}'s ${RESULT_RECENT_GAMES} most recent games`
+  if (Math.abs(r.cover) < RESULT_MIN_COVER) return `result: ${team} ${r.cover >= 0 ? 'beat' : 'missed'} the spread by only ${Math.abs(r.cover)}`
+  if (s.direction === 'priced_in') return 'direction: a result explains a move or is left out; it is never "priced in"'
+  if (actual === null) return 'direction: a result must cite two line readings around the move'
+  if (actual === 0) return 'direction: the cited readings show no move'
+  const moved = actual < 0 ? 'toward_home' : 'toward_away'
+  const teamSide = team === b.game.home ? 'toward_home' : 'toward_away'
+  const fromResult = r.cover > 0 ? teamSide : teamSide === 'toward_home' ? 'toward_away' : 'toward_home'
+  if (s.direction !== fromResult) return `direction: that result points ${fromResult}, signal says ${s.direction}`
+  if (s.direction !== moved) return `direction: line moved ${moved}, signal says ${s.direction}`
+  const ended = Date.parse(r.endedAt)
+  if (cited.at(-1)!.t <= ended) return 'timing: the game ended after the move, so it cannot have caused it'
+  if (cited[0].t >= ended) return 'timing: the earlier reading already came after that game'
+  const allowed = nums([r.score, r.oppScore, r.spread, r.cover, r.score - r.oppScore, r.week, actual, ...cited.map(c => c.market)])
+  const bad = `${s.title} ${s.detail}`.match(NUM)?.find(n => !allowed.has(n))
+  if (bad) return `numbers: ${bad} is not in that game or the cited readings`
+  return null
+}
 
 export interface Decision { title: string; kind: string; direction: string; kept: boolean; reason: string }
 
@@ -57,6 +90,8 @@ function check(s: ProposedSignal, b: ScoutBundle, seen: Set<string>, lines: Map<
     const real = actual < 0 ? 'toward_home' : 'toward_away'
     if (s.direction !== real) return `direction: line moved ${real}, signal says ${s.direction}`
   }
+
+  if (s.kind === 'result') return checkResult(s, b, cited, actual)
 
   if (s.kind === 'injury' || s.kind === 'news') {
     const events = s.evidence.map(id => eventTime(b, id)).filter((t): t is number => t !== null)

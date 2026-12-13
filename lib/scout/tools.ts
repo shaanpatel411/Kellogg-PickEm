@@ -27,6 +27,11 @@ function teamArg(b: ScoutBundle, input: Record<string, unknown>): string {
   return team
 }
 
+/** A team's last 3 completed games, newest first. */
+export function recentResults(b: ScoutBundle, team: string, n = 3): ScoutBundle['results'] {
+  return b.results.filter(r => r.team === team).sort((x, y) => y.endedAt.localeCompare(x.endedAt)).slice(0, n)
+}
+
 export function runTool(b: ScoutBundle, name: string, input: Record<string, unknown>): ToolResult {
   switch (name) {
     case 'get_line_history': {
@@ -60,11 +65,12 @@ export function runTool(b: ScoutBundle, name: string, input: Record<string, unkn
       }))
       return { evidenceIds: rows.map(r => r.evidence_id), content: rows }
     }
-    case 'get_recent_ats': {
+    case 'get_recent_results': {
       const team = teamArg(b, input)
-      const n = Math.max(1, Math.min(10, Number(input.n) || 5))
-      const rows = b.ats.filter(a => a.team === team).sort((x, y) => y.week - x.week).slice(0, n).map(a => ({
-        evidence_id: `ats:${team}:${a.week}`, week: a.week, result: a.result, cover_margin: a.margin,
+      const rows = recentResults(b, team).map(r => ({
+        evidence_id: `res:${team}:${r.week}`, week: r.week, opponent: r.opponent, home_or_away: r.home ? 'home' : 'away',
+        result: `${r.score > r.oppScore ? 'W' : r.score < r.oppScore ? 'L' : 'T'} ${r.score}-${r.oppScore}`,
+        team_line: r.spread, beat_spread_by: r.cover, ended_at: r.endedAt,
       }))
       return { evidenceIds: rows.map(r => r.evidence_id), content: rows }
     }
@@ -100,9 +106,9 @@ export const TOOL_DEFS: Anthropic.Beta.Messages.BetaTool[] = [
     input_schema: { type: 'object', properties: { team: TEAM }, required: ['team'], additionalProperties: false },
   },
   {
-    name: 'get_recent_ats', strict: true,
-    description: 'A team\'s most recent results against the spread in this pool (W/L/P and cover margin), newest first.',
-    input_schema: { type: 'object', properties: { team: TEAM, n: { type: 'integer', description: 'How many games, 1-10.' } }, required: ['team', 'n'], additionalProperties: false },
+    name: 'get_recent_results', strict: true,
+    description: 'A team\'s last 3 games, newest first: opponent, score, the team\'s line, how much it beat (+) or missed (−) the spread by, and roughly when the game ended. Markets re-rate teams after results, so check this when injuries and news do not explain a move.',
+    input_schema: { type: 'object', properties: { team: TEAM }, required: ['team'], additionalProperties: false },
   },
   {
     name: 'get_game_context', strict: true,
@@ -121,7 +127,7 @@ export const TOOL_DEFS: Anthropic.Beta.Messages.BetaTool[] = [
           items: {
             type: 'object',
             properties: {
-              kind: { type: 'string', enum: ['line_move', 'injury', 'trend', 'news'] },
+              kind: { type: 'string', enum: ['line_move', 'injury', 'news', 'result'] },
               title: { type: 'string', description: 'Under 60 characters.' },
               detail: { type: 'string', description: 'One sentence, under 140 characters.' },
               direction: { type: 'string', enum: ['toward_home', 'toward_away', 'priced_in'] },
@@ -130,7 +136,7 @@ export const TOOL_DEFS: Anthropic.Beta.Messages.BetaTool[] = [
                 type: 'object',
                 properties: {
                   moved_points: { type: ['number', 'null'], description: 'Change in market home line between the two cited line readings (later minus earlier).' },
-                  event_time: { type: ['string', 'null'], description: 'ISO time the injury/news happened.' },
+                  event_time: { type: ['string', 'null'], description: 'ISO time the injury/news happened, or the result\'s ended_at.' },
                   move_time: { type: ['string', 'null'], description: 'ISO time of the line reading where the move shows up.' },
                 },
                 required: ['moved_points', 'event_time', 'move_time'],

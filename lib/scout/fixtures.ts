@@ -25,12 +25,12 @@ export function fixtureBundle(over: Partial<ScoutBundle> = {}): ScoutBundle {
       { id: '101', headline: 'Packers QB Love limited again', description: 'Love did not throw Friday.', published: '2026-12-12T16:00:00Z', teams: ['GB'] },
       { id: '102', headline: 'Rams QB Stafford dealing with UCL sprain', description: '', published: '2026-12-12T13:00:00Z', teams: ['LAR'] },
     ],
-    ats: [
-      { team: 'SF', week: 11, result: 'W', margin: 4 },
-      { team: 'SF', week: 12, result: 'L', margin: -2.5 },
-      { team: 'SF', week: 13, result: 'W', margin: 7 },
-      { team: 'SF', week: 10, result: 'P', margin: 0 },
-      { team: 'GB', week: 13, result: 'L', margin: -6 },
+    // Completed games (newest SF game ended Sat 16:30, between the 12:00 and 18:00 readings).
+    results: [
+      { team: 'SF', opponent: 'SEA', week: 14, home: true, score: 31, oppScore: 10, spread: -3, cover: 18, endedAt: '2026-12-12T16:30:00Z' },
+      { team: 'SF', opponent: 'LAR', week: 13, home: false, score: 20, oppScore: 24, spread: 2.5, cover: -1.5, endedAt: '2026-12-06T00:55:00Z' },
+      { team: 'SF', opponent: 'ARI', week: 12, home: true, score: 27, oppScore: 17, spread: -7, cover: 3, endedAt: '2026-11-29T21:30:00Z' },
+      { team: 'GB', opponent: 'DET', week: 13, home: false, score: 14, oppScore: 34, spread: 3, cover: -17, endedAt: '2026-12-05T21:30:00Z' },
     ],
     ...over,
   }
