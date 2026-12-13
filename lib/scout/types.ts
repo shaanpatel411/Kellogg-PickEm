@@ -26,7 +26,7 @@ export type VerifiedSignal = ProposedSignal
 export interface LineFacts {
   pool: number | null            // pool's locked home line (null until Tuesday's lock)
   market: number | null          // median home line across books (null if < 2 books)
-  opened: { spread: number; at: string } | null
+  opened: { spread: number; at: string | null } | null   // ESPN gives no timestamp for its opener
   booksAgree: number             // books within ±0.5 of the median
   books: number
   crossed: number[]              // key numbers crossed between opener (or pool) and market
