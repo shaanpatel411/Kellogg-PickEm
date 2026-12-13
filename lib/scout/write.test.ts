@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest'
+import { templateText, numbersOk, write, allowedNumbers, NO_EXPLANATION } from './write'
+import type { LineFacts, ProposedSignal, Pull } from './types'
+
+const teams = { home: 'SF', away: 'GB' }
+const facts = (over: Partial<LineFacts> = {}): LineFacts => ({
+  pool: -2.5, market: -3.5, opened: { spread: -2, at: null }, booksAgree: 7, books: 9, crossed: [3], biggestMover: null, ...over,
+})
+const sig = (direction: ProposedSignal['direction'], kind: ProposedSignal['kind'] = 'injury', title = 'Packers QB is questionable'): ProposedSignal =>
+  ({ kind, title, detail: 'Limited all week.', direction, evidence: ['x'] })
+const pull = (home: number, away: number, pricedIn = 0): Pull => ({ home, away, pricedIn, lean: (home - away) / Math.max(1, home + away) })
+
+describe('templateText', () => {
+  it('says which side is cheaper in the pool than in Vegas', () => {
+    expect(templateText(facts(), [], pull(0, 0), teams).lineHeadline).toBe('SF is a point cheaper here than in Vegas')
+    expect(templateText(facts({ pool: -5.5 }), [], pull(0, 0), teams).lineHeadline).toBe('GB is 2 points cheaper here than in Vegas')
+    expect(templateText(facts({ pool: -3.5 }), [], pull(0, 0), teams).lineHeadline).toBe('The pool line matches Vegas')
+  })
+
+  it('compares to the opener when the pool line is not locked yet', () => {
+    const t = templateText(facts({ pool: null }), [], pull(0, 0), teams)
+    expect(t.lineHeadline).toBe('Vegas has moved 1.5 points toward SF since the open')
+    expect(t.lineExplain).toMatch(/Pool line locks Tuesday/)
+  })
+
+  it('explains the gap and names the key number crossed', () => {
+    expect(templateText(facts(), [], pull(0, 0), teams).lineExplain).toBe('You have SF −2.5. Vegas has SF −3.5, across the key number 3.')
+  })
+
+  it('headlines 02 by how the causes lean', () => {
+    const kept = [sig('toward_home'), sig('toward_home'), sig('toward_away')]
+    expect(templateText(facts(), kept, pull(2, 1), teams).headline).toBe('Two things tilt it toward SF. One pushes back.')
+  })
+
+  it('uses the no-explanation copy when nothing survived verification', () => {
+    expect(templateText(facts(), [], pull(0, 0), teams).headline).toBe(NO_EXPLANATION)
+  })
+
+  it('handles a market with too few books', () => {
+    expect(templateText(facts({ market: null }), [], pull(0, 0), teams).lineHeadline).toBe('Not enough books on this game yet')
+  })
+})
+
+describe('numbersOk', () => {
+  it('accepts prose whose numbers all appear in the input', () => expect(numbersOk('down to 3.5', new Set(['3.5']))).toBe(true))
+  it('rejects a number the input never had', () => expect(numbersOk('down to 3.5', new Set(['3']))).toBe(false))
+  it('collects numbers from the writer input', () => expect(allowedNumbers({ a: -3.5, b: 'week 14' })).toEqual(new Set(['3.5', '14'])))
+})
+
+describe('write', () => {
+  const kept = [sig('toward_away')]
+  const reply = (obj: unknown, stop_reason = 'end_turn') => ({
+    content: [{ type: 'text', text: JSON.stringify(obj) }], stop_reason, usage: { input_tokens: 50, output_tokens: 30 },
+  })
+  const client = (r: unknown) => ({ create: async () => r as never })
+
+  it('uses the model’s copy when it passes the post-check', async () => {
+    const out = await write(facts(), kept, pull(0, 1), teams, client(reply({
+      headline: 'One thing tilts it toward GB.', cards: [{ title: 'Love is questionable', detail: 'He was limited all week.' }],
+      read: 'The market sits at 3.5 after crossing 3. The main factor is Green Bay’s quarterback.',
+    })))
+    expect(out.usedFallback).toBe(false)
+    expect(out.text.read).toMatch(/Green Bay/)
+    expect(out.text.lineHeadline).toBe('SF is a point cheaper here than in Vegas') // 01 is always template
+  })
+
+  it('falls back to templates when the prose invents a number', async () => {
+    const out = await write(facts(), kept, pull(0, 1), teams, client(reply({
+      headline: 'One thing tilts it toward GB.', cards: [{ title: 'Love is questionable', detail: 'x' }],
+      read: 'Sharps bet 70 percent on GB.',
+    })))
+    expect(out.usedFallback).toBe(true)
+    expect(out.fallbackReason).toMatch(/numbers/)
+  })
+
+  it('falls back when the card count does not match', async () => {
+    const out = await write(facts(), kept, pull(0, 1), teams, client(reply({ headline: 'h', cards: [], read: 'r' })))
+    expect(out.usedFallback).toBe(true)
+  })
+
+  it('falls back on a refusal or an API error', async () => {
+    expect((await write(facts(), kept, pull(0, 1), teams, client(reply({}, 'refusal')))).usedFallback).toBe(true)
+    const boom = { create: async () => { throw new Error('529') } }
+    expect((await write(facts(), kept, pull(0, 1), teams, boom)).usedFallback).toBe(true)
+  })
+})
