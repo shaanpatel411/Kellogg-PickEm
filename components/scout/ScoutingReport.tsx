@@ -98,7 +98,7 @@ function Header({ game, report, now }: { game: GameLite; report: ReportRow | nul
         <TeamLogo code={team} size={46} />
         <div style={{ fontWeight: 800, fontSize: 17, letterSpacing: '-0.01em' }}>{TEAM_SHORT_NAMES[team] ?? team}</div>
         <div style={{ color: SCOUT.faint, fontSize: 12, fontWeight: 600 }}>{rec ?? ' '}</div>
-        <div style={{ fontSize: 12, fontWeight: 800, color: line === null ? SCOUT.faint : SCOUT.text, background: 'rgba(255,255,255,0.08)', padding: '3px 9px', borderRadius: 999 }}>
+        <div style={{ fontSize: 12, fontWeight: 800, color: line === null ? SCOUT.faint : SCOUT.text, background: 'rgba(255,255,255,0.08)', padding: '3px 9px', borderRadius: 999, whiteSpace: 'nowrap' }}>
           {line === null ? 'Pool line locks Tue' : `Pool ${signed(line)}`}
         </div>
       </div>
@@ -230,6 +230,7 @@ function NumberLine({ game, pool, market, opened }: { game: GameLite; pool: numb
           </div>
         ))}
         {pool !== null && marker(laid(pool), `YOU ${signed(-laid(pool))}`, SCOUT.accent, true)}
+        {pool === null && opened !== null && opened !== market && marker(laid(opened), `OPEN ${signed(-laid(opened))}`, SCOUT.faint, false)}
         {marker(laid(market), `MARKET ${signed(-laid(market))}`, '#FFFFFF', pool === null)}
       </div>
     </div>

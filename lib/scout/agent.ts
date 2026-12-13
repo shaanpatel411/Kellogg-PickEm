@@ -65,7 +65,7 @@ Finish by calling submit_findings exactly once. For each signal:
   - line_move: cite TWO line readings (earlier and later). moved_points = later market home line minus earlier. move_time = the later reading's time. event_time = null.
   - injury or news: cite the injury/news evidence_id AND the line reading where the move shows up. event_time = its updated_at / published_at. move_time = that line reading's time. moved_points = null.
   - trend: cite the ats evidence_ids. All claims null.
-Keep titles under 60 characters and details to one sentence. Two to four strong signals beat many weak ones.`
+Keep titles under 60 characters and details to one plain-English sentence for a fan: no timestamps, evidence ids or jargon. Two to four strong signals beat many weak ones.`
 
 function taskMessage(b: ScoutBundle): string {
   return `Game id: ${b.game.id}. ${b.game.away} at ${b.game.home}, kickoff ${b.game.kickoff}. ` +

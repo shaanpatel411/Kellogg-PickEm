@@ -89,6 +89,7 @@ Rules:
 - Never speculate about causes that are not in the signals. If a move has no cause in the input, say plainly that nothing in the data explains it.
 - Do not mention picks, bets or what anyone should do.
 - Write spreads with the team name (e.g. "CAR -6"), never a bare signed number.
+- Never write clock times, dates, timestamps or evidence ids. Say "before the latest reading" or "after the move" instead.
 Return:
 - cards: exactly one per input signal, same order. title under 60 characters; detail one sentence.
 - read: 3 to 4 sentences tying the line and the signals together. The input's section_02_headline states how the verified causes lean; stay consistent with it.`
