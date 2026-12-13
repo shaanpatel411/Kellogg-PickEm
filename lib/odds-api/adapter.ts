@@ -43,7 +43,8 @@ export function normalizeEvent(event: OddsApiEvent): NormalizedGame {
   }
 }
 
-export async function fetchGamesForWeek(): Promise<NormalizedGame[]> {
+/** Raw Odds API events (every book's lines). One request = one unit of quota. */
+export async function fetchOddsEvents(): Promise<OddsApiEvent[]> {
   const url = new URL('https://api.the-odds-api.com/v4/sports/americanfootball_nfl/odds')
   url.searchParams.set('apiKey', process.env.ODDS_API_KEY!)
   url.searchParams.set('regions', 'us')
@@ -52,7 +53,9 @@ export async function fetchGamesForWeek(): Promise<NormalizedGame[]> {
 
   const response = await fetch(url.toString(), { next: { revalidate: 0 } })
   if (!response.ok) throw new Error(`Odds API error: ${response.status}`)
+  return response.json()
+}
 
-  const events: OddsApiEvent[] = await response.json()
-  return events.map(normalizeEvent)
+export async function fetchGamesForWeek(): Promise<NormalizedGame[]> {
+  return (await fetchOddsEvents()).map(normalizeEvent)
 }

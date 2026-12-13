@@ -1,0 +1,134 @@
+{
+  "model": "claude-sonnet-5-5",
+  "ranAt": "2026-12-13T14:50:47.395Z",
+  "results": [
+    {
+      "scenario": "1. Injury news, then the line moves → explained, toward the right side",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "explained",
+      "kept": [
+        "line_move/toward_away: GB line moved from 3 to 5 toward SF",
+        "injury/toward_away: GB QB Jordan Love ruled out",
+        "news/toward_away: Packers confirm Love out with knee injury"
+      ],
+      "decisions": [
+        {
+          "title": "GB line moved from 3 to 5 toward SF",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "GB QB Jordan Love ruled out",
+          "kind": "injury",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Packers confirm Love out with knee injury",
+          "kind": "news",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 5134,
+        "output": 799
+      },
+      "costUsd": 0.01826,
+      "seconds": 5.613
+    },
+    {
+      "scenario": "2. Line moves, THEN news breaks → the news is priced in, never the cause",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "no_explanation",
+      "kept": [
+        "line_move/toward_away: GB line moved from -3 to -4.5 toward SF",
+        "news/priced_in: Watson questionable news came after the move"
+      ],
+      "decisions": [
+        {
+          "title": "GB line moved from -3 to -4.5 toward SF",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Watson questionable news came after the move",
+          "kind": "news",
+          "direction": "priced_in",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 5041,
+        "output": 719
+      },
+      "costUsd": 0.01727,
+      "seconds": 4.733
+    },
+    {
+      "scenario": "3. A 1.5-point move with no injuries or news → no invented cause",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "no_explanation",
+      "kept": [
+        "line_move/toward_away: Market moved 1.5 pts toward SF, no cause found"
+      ],
+      "decisions": [
+        {
+          "title": "Market moved 1.5 pts toward SF, no cause found",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_ats",
+        "get_recent_ats"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 8021,
+        "output": 661
+      },
+      "costUsd": 0.02265,
+      "seconds": 4.852
+    },
+    {
+      "scenario": "4. quarter-point wobble",
+      "pass": true,
+      "triggers": [],
+      "costUsd": 0
+    }
+  ]
+}

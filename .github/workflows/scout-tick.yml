@@ -1,0 +1,20 @@
+# Every 3 hours: record sportsbook lines and re-run the Scouting Report agent
+# for any game where something changed. Free, and the schedule is reviewable
+# here rather than hidden in a dashboard or the database.
+name: Scout tick
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Call /api/scout/tick
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            -X POST "${{ secrets.APP_URL }}/api/scout/tick" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

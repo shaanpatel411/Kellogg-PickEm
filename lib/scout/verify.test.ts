@@ -1,0 +1,95 @@
+import { describe, it, expect } from 'vitest'
+import { verify, computePull, lineFacts } from './verify'
+import { fixtureBundle } from './fixtures'
+import type { ProposedSignal } from './types'
+
+const L1 = 'line:2026-12-12T12:00:00Z'
+const L2 = 'line:2026-12-12T18:00:00Z'
+const INJ = 'inj:GB:jordan-love:2026-12-12T15:00:00Z'
+const seen = new Set(['open', L1, L2, INJ, 'news:101', 'ats:SF:13'])
+
+const move: ProposedSignal = {
+  kind: 'line_move', title: 'Line moved toward SF', detail: 'GB +3 to +4.', direction: 'toward_away',
+  evidence: [L1, L2], claims: { moved_points: 1, move_time: '2026-12-12T18:00:00Z' },
+}
+const injury: ProposedSignal = {
+  kind: 'injury', title: 'Packers QB is questionable', detail: 'Love limited all week.', direction: 'toward_away',
+  evidence: [INJ, L2], claims: { event_time: '2026-12-12T15:00:00Z', move_time: '2026-12-12T18:00:00Z' },
+}
+const run = (s: ProposedSignal, b = fixtureBundle()) => verify({ status: 'explained', signals: [s] }, b, seen)
+
+describe('verify', () => {
+  it('keeps a well-supported line move and injury', () => {
+    const r = verify({ status: 'explained', signals: [move, injury] }, fixtureBundle(), seen)
+    expect(r.kept.map(s => s.title)).toEqual([move.title, injury.title])
+    expect(r.decisions.every(d => d.kept)).toBe(true)
+  })
+
+  it('drops a signal citing evidence the agent was never shown', () => {
+    const r = run({ ...injury, evidence: ['inj:GB:aaron-jones:2026-12-12T10:00:00Z'] })
+    expect(r.kept).toEqual([])
+    expect(r.decisions[0].reason).toMatch(/^evidence/)
+  })
+
+  it('drops a move whose size is off by more than a quarter point', () => {
+    expect(run({ ...move, claims: { moved_points: 1.5 } }).decisions[0].reason).toMatch(/^numbers/)
+    expect(run({ ...move, claims: { moved_points: 1.25 } }).kept).toHaveLength(1)
+  })
+
+  it('drops a cause that happened after the move it claims to explain', () => {
+    const late = 'inj:GB:jordan-love:2026-12-12T19:00:00Z'
+    const r = verify({ status: 'explained', signals: [{ ...injury, evidence: [late, L2] }] }, fixtureBundle(), new Set([...seen, late]))
+    expect(r.kept).toEqual([])
+    expect(r.decisions[0].reason).toMatch(/^timing/)
+  })
+
+  it('keeps priced-in news that broke after the move, or within 30 minutes of it', () => {
+    const after = { ...injury, kind: 'news' as const, direction: 'priced_in' as const, evidence: ['news:101', L1] }
+    expect(run(after).kept).toHaveLength(1) // move 12:00, news 16:00
+    const before = { ...after, evidence: ['news:101', L2] } // news 16:00, move 18:00 → it pushed the line, not priced in
+    expect(run(before).decisions[0].reason).toMatch(/^timing/)
+  })
+
+  it('drops a line move whose direction contradicts the actual move', () => {
+    expect(run({ ...move, direction: 'toward_home' }).decisions[0].reason).toMatch(/^direction/)
+  })
+
+  it('drops a line move citing fewer than two readings', () => {
+    expect(run({ ...move, evidence: [L2], claims: {} }).decisions[0].reason).toMatch(/^direction/)
+  })
+
+  it('lets trend signals through on evidence alone', () => {
+    expect(run({ kind: 'trend', title: 'SF covered 2 of 3', detail: 'x', direction: 'toward_away', evidence: ['ats:SF:13'] }).kept).toHaveLength(1)
+  })
+})
+
+describe('computePull', () => {
+  it('counts causes by direction and leans toward the side with more', () => {
+    const s = (direction: ProposedSignal['direction'], kind: ProposedSignal['kind'] = 'injury'): ProposedSignal =>
+      ({ kind, title: 't', detail: 'd', direction, evidence: ['x'] })
+    const p = computePull([s('toward_home'), s('toward_home'), s('toward_away'), s('priced_in'), s('toward_away', 'line_move')])
+    expect(p).toEqual({ home: 2, away: 1, pricedIn: 1, lean: 1 / 3 })
+  })
+  it('is neutral with nothing kept', () => expect(computePull([])).toEqual({ home: 0, away: 0, pricedIn: 0, lean: 0 }))
+})
+
+describe('lineFacts', () => {
+  it('summarises market, opener, agreement, key crossings and the biggest mover', () => {
+    const f = lineFacts(fixtureBundle(), [move, injury])
+    expect(f).toMatchObject({ pool: 3, market: 4, opened: { spread: 2.5, at: null }, booksAgree: 3, books: 3, crossed: [] })
+    expect(f.biggestMover).toEqual({ day: 'Sat', points: 1, cause: 'Packers QB is questionable' })
+  })
+  it('flags a key-number crossing between the pool line and the market', () => {
+    const b = fixtureBundle()
+    b.game.pool = 2.5
+    expect(lineFacts(b, []).crossed).toEqual([3])
+  })
+  it('copes with no pool line and fewer than two books', () => {
+    const f = lineFacts(fixtureBundle({ snapshots: [{ captured_at: '2026-12-12T12:00:00Z', book: 'dk', home_spread: 3 }] }), [])
+    expect(f.market).toBeNull()
+    expect(f.crossed).toEqual([])
+    const g = fixtureBundle()
+    g.game.pool = null
+    expect(lineFacts(g, []).crossed).toEqual([3]) // opener 2.5 → market 4
+  })
+})
