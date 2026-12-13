@@ -103,6 +103,38 @@ describe('investigate', () => {
   })
 })
 
+describe('review round', () => {
+  it('sends verifier rejections back once, then accepts the revision', async () => {
+    const { client, seen } = scripted([
+      msg([call('submit_findings', GOOD)]),
+      msg([call('submit_findings', { status: 'no_explanation', signals: [] })]),
+    ])
+    const review = () => [{ title: 'Line moved toward SF', kind: 'line_move', direction: 'toward_away', kept: false, reason: 'evidence: line:x was never returned by a tool' }]
+    const r = await investigate(fixtureBundle(), client, { review })
+    expect(r.status).toBe('ok')
+    expect(r.findings?.status).toBe('no_explanation')
+    const feedback = (seen[1] as { messages: { content: Block[] }[] }).messages.at(-1)!.content[0]
+    expect(feedback).toMatchObject({ type: 'tool_result', is_error: true })
+    expect(String(feedback.content)).toMatch(/DROPPED: Line moved toward SF — evidence/)
+    expect(r.steps.some(s => s.kind === 'review')).toBe(true)
+  })
+
+  it('reviews only once, so a second submission ends the run', async () => {
+    const { client } = scripted([msg([call('submit_findings', GOOD)]), msg([call('submit_findings', GOOD)])])
+    const review = () => [{ title: 't', kind: 'line_move', direction: 'toward_away', kept: false, reason: 'numbers: x' }]
+    const r = await investigate(fixtureBundle(), client, { review })
+    expect(r.status).toBe('ok')
+    expect(r.findings?.signals).toHaveLength(1)
+  })
+
+  it('accepts immediately when everything passes review', async () => {
+    const { client, seen } = scripted([msg([call('submit_findings', GOOD)])])
+    const r = await investigate(fixtureBundle(), client, { review: () => [{ title: 't', kind: 'line_move', direction: 'toward_away', kept: true, reason: 'passed all checks' }] })
+    expect(r.status).toBe('ok')
+    expect(seen).toHaveLength(1)
+  })
+})
+
 describe('parseFindings', () => {
   it('accepts the schema and turns null claims into absent ones', () => {
     const f = parseFindings(GOOD)!

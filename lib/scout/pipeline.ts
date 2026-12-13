@@ -54,7 +54,7 @@ export async function runScout(store: ScoutStore, gameId: string, trigger: Trigg
   const bundle = await store.loadBundle(gameId, prev?.inputs ?? null)
   const runId = await store.startRun(gameId, trigger, INVESTIGATOR_MODEL)
 
-  const inv = await investigate(bundle, clients.investigator)
+  const inv = await investigate(bundle, clients.investigator, { review: (f, seen) => verify(f, bundle, seen).decisions })
   const invCost = costUsd(INVESTIGATOR_MODEL, inv.usage)
   if (inv.status === 'failed' || !inv.findings) {
     await store.finishRun(runId, {

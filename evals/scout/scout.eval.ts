@@ -14,7 +14,7 @@ describe('scout agent scenarios', () => {
     it.skipIf(!hasKey)(sc.name, async () => {
       const { investigatorClient } = await import('@/lib/scout/anthropic')
       const t0 = Date.now()
-      const run = await investigate(sc.bundle, investigatorClient())
+      const run = await investigate(sc.bundle, investigatorClient(), { review: (f, seen) => verify(f, sc.bundle, seen).decisions })
       expect(run.status, run.error).toBe('ok')
       const { kept, decisions } = verify(run.findings!, sc.bundle, run.seenEvidence)
       const failure = sc.check(run.findings!.status, kept)
@@ -23,6 +23,7 @@ describe('scout agent scenarios', () => {
         scenario: sc.name, pass: !failure, failure, agentStatus: run.findings!.status,
         kept: kept.map(k => `${k.kind}/${k.direction}: ${k.title}`), decisions,
         tools: run.steps.filter(s => s.kind === 'tool').map(s => s.name),
+        revised: run.steps.some(s => s.kind === 'review'),
         tokens: run.usage, costUsd: cost, seconds: (Date.now() - t0) / 1000,
       })
       console.log(`${failure ? 'FAIL' : 'PASS'}  ${sc.name}  · ${run.usage.input + run.usage.output} tokens · $${cost.toFixed(4)}`)

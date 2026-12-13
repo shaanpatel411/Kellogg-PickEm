@@ -27,7 +27,7 @@ export interface ModelClient { create(params: BetaParams): Promise<BetaMessage> 
 
 export interface TraceStep {
   turn: number
-  kind: 'model' | 'tool' | 'submit' | 'error'
+  kind: 'model' | 'tool' | 'submit' | 'review' | 'error'
   name?: string
   input?: unknown
   result?: string
@@ -35,6 +35,9 @@ export interface TraceStep {
   stop_reason?: string | null
   ms: number
 }
+
+/** Code verifier decisions on a submission (see verify.ts). Used for one self-correction round. */
+export type Review = (findings: Findings, seen: Set<string>) => { title: string; kept: boolean; reason: string }[]
 
 export interface InvestigateResult {
   status: 'ok' | 'failed'
@@ -58,7 +61,10 @@ Finish by calling submit_findings exactly once. For each signal:
 - kind: line_move (the move itself), injury, news, or trend (results against the spread).
 - direction: toward_home, toward_away, or priced_in.
 - evidence: the evidence_id values that support it, exactly as the tools returned them.
-- claims: for a line_move, moved_points = later market home line minus earlier, using the two line readings you cite, and move_time = the later reading's time. For an injury or news cause, event_time = its updated_at / published_at time and move_time = the line reading it explains. Use null for anything that does not apply.
+- claims, by kind:
+  - line_move: cite TWO line readings (earlier and later). moved_points = later market home line minus earlier. move_time = the later reading's time. event_time = null.
+  - injury or news: cite the injury/news evidence_id AND the line reading where the move shows up. event_time = its updated_at / published_at. move_time = that line reading's time. moved_points = null.
+  - trend: cite the ats evidence_ids. All claims null.
 Keep titles under 60 characters and details to one sentence. Two to four strong signals beat many weak ones.`
 
 function taskMessage(b: ScoutBundle): string {
@@ -97,7 +103,7 @@ const preview = (s: string) => (s.length > 1500 ? `${s.slice(0, 1500)}…` : s)
 export async function investigate(
   bundle: ScoutBundle,
   client: ModelClient,
-  opts: { maxSteps?: number; budgetMs?: number; now?: () => number } = {},
+  opts: { maxSteps?: number; budgetMs?: number; now?: () => number; review?: Review } = {},
 ): Promise<InvestigateResult> {
   const maxSteps = opts.maxSteps ?? MAX_STEPS
   const budgetMs = opts.budgetMs ?? BUDGET_MS
@@ -109,6 +115,7 @@ export async function investigate(
   const usage = { input: 0, output: 0 }
   const messages: BetaMessageParam[] = [{ role: 'user', content: taskMessage(bundle) }]
   let nudged = false
+  let reviewed = false
   const done = (status: 'ok' | 'failed', findings: Findings | null, error?: string): InvestigateResult =>
     ({ status, findings, steps, seenEvidence, usage, ...(error ? { error } : {}) })
 
@@ -155,7 +162,16 @@ export async function investigate(
       const t1 = now()
       if (c.name === 'submit_findings') {
         const parsed = parseFindings(c.input)
-        if (parsed) {
+        // One self-correction round: show the agent what the code verifier would
+        // drop and why. The final verify() in the pipeline still has the last word.
+        const dropped = parsed && opts.review && !reviewed ? opts.review(parsed, seenEvidence).filter(d => !d.kept) : []
+        if (parsed && dropped.length > 0) {
+          reviewed = true
+          const msg = 'The verifier would drop these signals:\n' + dropped.map(d => `DROPPED: ${d.title} — ${d.reason}`).join('\n') +
+            '\nFix them (cite the right evidence or correct the claims) or remove them, then call submit_findings once more. This is your only revision.'
+          steps.push({ turn, kind: 'review', name: c.name, input: c.input, result: msg, ms: now() - t1 })
+          results.push({ type: 'tool_result', tool_use_id: c.id, content: msg, is_error: true })
+        } else if (parsed) {
           findings = parsed
           steps.push({ turn, kind: 'submit', name: c.name, input: c.input, ms: now() - t1 })
           results.push({ type: 'tool_result', tool_use_id: c.id, content: 'Received.' })
