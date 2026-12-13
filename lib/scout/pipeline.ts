@@ -1,5 +1,5 @@
 // Orchestration. Two entry points:
-//   tick()      — the 3-hourly background job: record → detect → run → alert
+//   tick()      — the 2-hourly background job: record → detect → run → alert
 //   runScout()  — one game through investigate → verify → write → save
 //
 // The agent never runs because someone opened a screen. Taps read the cached

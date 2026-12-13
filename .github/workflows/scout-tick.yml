@@ -1,11 +1,11 @@
-# Every 3 hours: record sportsbook lines and re-run the Scouting Report agent
+# Every 2 hours (at :23, off GitHub's busy top-of-hour slot): record sportsbook lines and re-run the Scouting Report agent
 # for any game where something changed. Free, and the schedule is reviewable
 # here rather than hidden in a dashboard or the database.
 name: Scout tick
 
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '23 */2 * * *'
   workflow_dispatch: {}
 
 jobs:

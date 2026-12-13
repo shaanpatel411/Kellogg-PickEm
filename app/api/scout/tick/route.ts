@@ -4,7 +4,7 @@ import { requireCronSecret } from '@/lib/auth/requireCronSecret'
 import { tick } from '@/lib/scout/pipeline'
 import { clients } from '@/lib/scout/anthropic'
 
-// Called every 3 hours by .github/workflows/scout-tick.yml.
+// Called every 2 hours by .github/workflows/scout-tick.yml.
 // Record lines → detect changes → run the agent where something changed → alert.
 export const maxDuration = 300
 
