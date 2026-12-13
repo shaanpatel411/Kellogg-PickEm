@@ -96,3 +96,9 @@ export function getSeasonInfo(date: Date): { weekNumber: number; seasonYear: num
 
   return { weekNumber, seasonYear }
 }
+
+// Each game locks at its own kickoff (Super Bob rule): you can still pick a
+// 3:25 game after the noon games have started.
+export function isGameLocked(kickoffTimeIso: string, now: Date | number = Date.now()): boolean {
+  return new Date(now).getTime() >= new Date(kickoffTimeIso).getTime()
+}

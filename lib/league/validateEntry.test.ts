@@ -81,4 +81,16 @@ describe('validateEntry', () => {
     expect(validateEntry({ ...base, picks: five, tiebreakerGuess: -3 })).toMatchObject({ ok: false, status: 422 })
     expect(validateEntry({ ...base, picks: five, tiebreakerGuess: 4.5 })).toMatchObject({ ok: false, status: 422 })
   })
+
+  it('locks each game at its own kickoff, not the day’s first kickoff', () => {
+    const late: GameLite = { id: 'late', home_team: 'SF', away_team: 'LAR', spread: -6.5, kickoff_time: '2026-12-13T21:25:00Z' }
+    const sundayAfterNoon = new Date('2026-12-13T19:00:00Z') // noon games underway, 3:25 game not yet
+    const existing = five.map(p => ({ game_id: p.gameId, picked_team: p.team }))
+    // Swap the unstarted 3:25 game in for the SNF game: allowed.
+    const swapLate = [...five.slice(0, 4), { gameId: 'late', team: 'LAR' }]
+    expect(validateEntry({ ...base, games: [...games, late], existing, now: sundayAfterNoon, picks: swapLate }).ok).toBe(true)
+    // Changing a noon game that has kicked off: refused.
+    const changeNoon = [{ gameId: 's1', team: 'CLE' }, ...five.slice(1)]
+    expect(validateEntry({ ...base, games: [...games, late], existing, now: sundayAfterNoon, picks: changeNoon })).toMatchObject({ ok: false, status: 423 })
+  })
 })

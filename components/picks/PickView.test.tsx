@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
 import { useState } from 'react'
-import { PickView } from './PickView'
+import { PickView, isLocked } from './PickView'
 import type { WeekGame } from '@/lib/league/useWeek'
 
 const g = (id: string, home: string, away: string, spread: number): WeekGame => ({
@@ -43,5 +43,15 @@ describe('toggleDraft', () => {
   it('refuses a new game once the card is full', () => {
     const full = new Map([['1', 'A'], ['2', 'B']])
     expect(toggleDraft(full, '3', 'C', 2)).toBeNull()
+  })
+})
+
+describe('isLocked', () => {
+  it('locks only games that have kicked off', () => {
+    const noon = { ...g('n', 'CLE', 'ATL', -3), kickoff_time: '2026-12-13T18:00:00Z' }
+    const late = { ...g('l', 'SF', 'LAR', -6.5), kickoff_time: '2026-12-13T21:25:00Z' }
+    const now = new Date('2026-12-13T19:00:00Z').getTime()
+    expect(isLocked([noon, late], 'n', now)).toBe(true)
+    expect(isLocked([noon, late], 'l', now)).toBe(false)
   })
 })

@@ -4,14 +4,14 @@
 // Submit. Includes the editing banner and the Costanza flip.
 import { useState } from 'react'
 import { theme } from '@/lib/ui/theme'
-import { getDayGroupLockTime } from '@/lib/schedule'
+import { isGameLocked } from '@/lib/schedule'
 import type { WeekGame } from '@/lib/league/useWeek'
 import { PickTile, SectionLabel } from './PickTile'
 import { PickTray } from './PickTray'
 
 export function isLocked(games: WeekGame[], gameId: string, now = Date.now()): boolean {
-  const lockAt = getDayGroupLockTime(games, gameId)
-  return lockAt !== null && now >= new Date(lockAt).getTime()
+  const g = games.find(x => x.id === gameId)
+  return !!g && isGameLocked(g.kickoff_time, now)
 }
 
 // Tap a team: add it, switch sides, or remove it. Returns null when the card

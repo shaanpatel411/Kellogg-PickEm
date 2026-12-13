@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { getDayGroupLockTime } from '@/lib/schedule'
 
 // GET /api/picks?weekId=xxx — fetch the current user's picks for a week
 export async function GET(request: Request) {
@@ -39,7 +38,7 @@ export async function PATCH(request: Request) {
     .select('id, kickoff_time, spread, home_team, away_team')
     .eq('week_id', weekId)
 
-  const lockAt = getDayGroupLockTime(weekGames ?? [], gameId)
+  const lockAt = (weekGames ?? []).find(g => g.id === gameId)?.kickoff_time ?? null
   if (!lockAt) return NextResponse.json({ error: 'Game not found' }, { status: 404 })
 
   if (new Date() >= new Date(lockAt)) {
@@ -99,7 +98,7 @@ export async function DELETE(request: Request) {
     .select('id, kickoff_time')
     .eq('week_id', weekId)
 
-  const lockAt = getDayGroupLockTime(weekGames ?? [], gameId)
+  const lockAt = (weekGames ?? []).find(g => g.id === gameId)?.kickoff_time ?? null
   if (!lockAt) return NextResponse.json({ error: 'Game not found' }, { status: 404 })
 
   if (new Date() >= new Date(lockAt)) {

@@ -1,6 +1,6 @@
-// Server-side rules for submitting a weekly card. Day-grouped locking: once a
-// game's calendar day has kicked off, its pick (or absence of one) is frozen.
-import { getDayGroupLockTime } from '@/lib/schedule'
+// Server-side rules for submitting a weekly card. Each game locks at its own
+// kickoff: once it starts, its pick (or absence of one) is frozen.
+import { isGameLocked } from '@/lib/schedule'
 
 export interface GameLite { id: string; home_team: string; away_team: string; spread: number | null; kickoff_time: string }
 export interface CardPick { gameId: string; team: string }
@@ -21,8 +21,8 @@ export function validateEntry(input: {
   const { picks, tiebreakerGuess, required, games, existing, now, tiebreakerGameStarted } = input
   const byId = new Map(games.map(g => [g.id, g]))
   const locked = (gameId: string) => {
-    const lockAt = getDayGroupLockTime(games, gameId)
-    return lockAt !== null && now.getTime() >= new Date(lockAt).getTime()
+    const g = byId.get(gameId)
+    return !!g && isGameLocked(g.kickoff_time, now)
   }
 
   if (picks.length !== required || new Set(picks.map(p => p.gameId)).size !== picks.length) {
