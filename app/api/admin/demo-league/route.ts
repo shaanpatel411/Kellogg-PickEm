@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireCronSecret } from '@/lib/auth/requireCronSecret'
 import { seedDemoLeague, wipeDemoData, generateHistoryForUser } from '@/lib/demo/league'
+import { postLeagueEvents } from '@/lib/social/events'
+import { seedDemoChatter } from '@/lib/demo/chatter'
 
 export const maxDuration = 300
 
-// Admin-only: { action: 'seed' | 'wipe' | 'history', userId?, name? }
+// Admin-only: { action: 'seed' | 'wipe' | 'history' | 'events', userId?, name? }
 export async function POST(request: Request) {
   const denied = requireCronSecret(request)
   if (denied) return denied
@@ -16,6 +18,8 @@ export async function POST(request: Request) {
     switch (body.action) {
       case 'seed':
         return NextResponse.json(await seedDemoLeague(admin))
+      case 'events':
+        return NextResponse.json({ posts: await postLeagueEvents(admin), chatter: await seedDemoChatter(admin) })
       case 'wipe':
         return NextResponse.json(await wipeDemoData(admin))
       case 'history': {
