@@ -12,6 +12,8 @@ import { tabForPath } from './tabs'
 import { ChatPanel } from '@/components/social/ChatPanel'
 import { AnnouncementsPanel } from '@/components/social/AnnouncementsPanel'
 import { AccountPanel } from '@/components/account/AccountPanel'
+import { useLeague } from '@/lib/league/LeagueContext'
+import { useLineAlerts } from '@/components/scout/lineAlerts'
 
 export interface ShellProfile { name: string; displayName: string; avatarColor: string; email: string }
 type Panel = 'announcements' | 'chat' | 'account' | null
@@ -25,13 +27,16 @@ export function AppShell({ profile, leagueLabel, children, panels }: {
   const tab = tabForPath(usePathname() ?? '/picks')
   const [panel, setPanel] = useState<Panel>(null)
   const close = () => setPanel(null)
+  const { me } = useLeague()
+  const lineAlerts = useLineAlerts(me)
+  const openAnnouncements = () => { lineAlerts.markSeen(); setPanel('announcements') }
 
   const renderPanel = () => {
     if (!panel) return null
     const custom = panels?.[panel]
     if (custom) return custom(close)
     if (panel === 'chat') return <ChatPanel onClose={close} />
-    if (panel === 'announcements') return <AnnouncementsPanel onClose={close} leagueLabel={leagueLabel} />
+    if (panel === 'announcements') return <AnnouncementsPanel onClose={close} leagueLabel={leagueLabel} lineAlerts={lineAlerts.alerts} />
     return <AccountPanel onClose={close} email={profile.email} />
   }
 
@@ -50,9 +55,12 @@ export function AppShell({ profile, leagueLabel, children, panels }: {
             </h1>
             <div style={{ fontSize: 11, color: theme.labelSecondary, marginTop: 2 }}>{leagueLabel}</div>
           </div>
-          <GlassButton ariaLabel="Announcements" onClick={() => setPanel('announcements')}>
-            <MegaphoneIcon size={16} strokeWidth={2.2} color={theme.label} />
-          </GlassButton>
+          <span style={{ position: 'relative', display: 'inline-flex' }}>
+            <GlassButton ariaLabel={lineAlerts.unseen ? 'Announcements (new line alert)' : 'Announcements'} onClick={openAnnouncements}>
+              <MegaphoneIcon size={16} strokeWidth={2.2} color={theme.label} />
+            </GlassButton>
+            {lineAlerts.unseen && <span aria-hidden style={{ position: 'absolute', top: 1, right: 1, width: 9, height: 9, borderRadius: 5, background: theme.red, boxShadow: `0 0 0 2px ${theme.bgSecondary}` }} />}
+          </span>
           <GlassButton ariaLabel="League chat" onClick={() => setPanel('chat')}>
             <ChatIcon size={16} strokeWidth={2.2} color={theme.label} />
           </GlassButton>

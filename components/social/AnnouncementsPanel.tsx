@@ -9,12 +9,13 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Overlay } from '@/components/shell/Overlay'
 import { useLeague, playerName } from '@/lib/league/LeagueContext'
 import { Reactions, Composer, relLabel } from './socialKit'
+import type { AlertEvent } from '@/components/scout/lineAlerts'
 
 interface Ann { id: string; author_id: string; title: string; body: string; created_at: string }
 interface Rx { announcement_id: string; user_id: string; emoji: string }
 interface Cm { id: string; announcement_id: string; user_id: string; body: string; created_at: string }
 
-export function AnnouncementsPanel({ onClose, leagueLabel }: { onClose: () => void; leagueLabel: string }) {
+export function AnnouncementsPanel({ onClose, leagueLabel, lineAlerts = [] }: { onClose: () => void; leagueLabel: string; lineAlerts?: AlertEvent[] }) {
   const { me, players } = useLeague()
   const [anns, setAnns] = useState<Ann[]>([])
   const [rx, setRx] = useState<Rx[]>([])
@@ -63,6 +64,17 @@ export function AnnouncementsPanel({ onClose, leagueLabel }: { onClose: () => vo
   return (
     <Overlay title="Announcements" subtitle={leagueLabel} onClose={onClose}>
       <div style={{ padding: '12px 16px 32px' }}>
+        {lineAlerts.length > 0 && (
+          <div style={{ background: theme.bgSecondary, borderRadius: 14, marginBottom: 12, overflow: 'hidden', border: `1px solid ${theme.accent}33` }}>
+            <div style={{ padding: '10px 14px 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', color: theme.accent }}>LINE ALERTS</div>
+            {lineAlerts.slice(0, 8).map(a => (
+              <div key={a.id} style={{ padding: '8px 14px', borderTop: `1px solid ${theme.separator}`, display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                <div style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{a.message}</div>
+                <div style={{ fontSize: 11, color: theme.labelTertiary, flexShrink: 0 }}>{relLabel(a.created_at)}</div>
+              </div>
+            ))}
+          </div>
+        )}
         {isCommish && (composing ? (
           <div style={{ background: theme.bgSecondary, borderRadius: 14, padding: 12, marginBottom: 12, border: `1px solid ${theme.accent}40` }}>
             <input value={draft.title} onChange={e => setDraft(d => ({ ...d, title: e.target.value.slice(0, 120) }))} placeholder="Title" aria-label="Announcement title"
