@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { YourPicksCard } from './YourPicksCard'
 import type { WeekGame, PickRow } from '@/lib/league/useWeek'
@@ -39,5 +39,23 @@ describe('YourPicksCard', () => {
     render(<YourPicksCard games={finals} myPicks={[]} allPicks={[]} players={new Map()} me="me" tiebreaker={null} onEdit={undefined} onShare={undefined} onOpenGame={() => {}} missed required={5} />)
     expect(screen.getByText('No picks submitted')).toBeTruthy()
     expect(screen.getByText(/recorded as automatic losses/)).toBeTruthy()
+  })
+
+  it('before kickoff, tapping anywhere on a pick row opens the scouting report — no dropdown', () => {
+    const future = finals.map(g => ({ ...g, status: 'scheduled' as const, home_score: null, away_score: null, kickoff_time: '2099-01-03T18:00:00Z' }))
+    const onOpenGame = vi.fn()
+    render(<YourPicksCard games={future} myPicks={finalPicks} allPicks={finalPicks} players={new Map()} me="me" tiebreaker={null} onEdit={() => {}} onShare={undefined} onOpenGame={onOpenGame} missed={false} required={5} />)
+    const row = screen.getByRole('button', { name: 'Scouting report: DET at ATL' })
+    expect(row.textContent).toMatch(/DET/)
+    expect(row.getAttribute('aria-expanded')).toBeNull()
+    expect(document.querySelectorAll('[aria-expanded]')).toHaveLength(0)
+    row.click()
+    expect(onOpenGame).toHaveBeenCalledWith('g1')
+  })
+
+  it('after kickoff, the row still expands to show who picked each side', () => {
+    render(<YourPicksCard games={finals} myPicks={finalPicks} allPicks={finalPicks} players={new Map()} me="me" tiebreaker={null} onEdit={undefined} onShare={undefined} onOpenGame={() => {}} missed={false} required={5} />)
+    expect(document.querySelectorAll('[aria-expanded]').length).toBe(5)
+    expect(screen.queryByRole('button', { name: /Scouting report/ })).toBeNull()
   })
 })

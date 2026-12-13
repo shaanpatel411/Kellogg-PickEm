@@ -50,6 +50,26 @@ export function OtherGameRow({ game, expanded, onToggle, onOpen, allPicks, playe
   )
 
   const awayAhead = (game.away_score ?? 0) > (game.home_score ?? 0)
+
+  // Before kickoff there are no sides to reveal: the whole card opens the Scouting Report.
+  if (!started) {
+    return (
+      <button onClick={onOpen} aria-label={`Scouting report: ${game.away_team} at ${game.home_team}`} style={{
+        width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: '#EFEFF0', borderRadius: 14,
+        border: 'none', boxShadow: theme.tileShadow, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+      }}>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {teamLine(game.away_team, game.away_score, false)}
+          {teamLine(game.home_team, game.home_score, false)}
+        </span>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: theme.labelSecondary }}>{kickoffLabel(game.kickoff_time)}</span>
+          <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', color: theme.accent, background: theme.accentSoft, padding: '3px 8px', borderRadius: 999 }}>SCOUT ›</span>
+        </span>
+      </button>
+    )
+  }
+
   return (
     <div style={{ background: flood ?? '#EFEFF0', borderRadius: 14, overflow: 'hidden', position: 'relative', transition: 'background-color 0.55s cubic-bezier(.4,0,.2,1)', boxShadow: flood ? 'none' : theme.tileShadow }}>
       {final && (

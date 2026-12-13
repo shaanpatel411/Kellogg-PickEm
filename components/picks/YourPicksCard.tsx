@@ -7,12 +7,12 @@ import { useState } from 'react'
 import { theme, FONT_DISPLAY } from '@/lib/ui/theme'
 import { TeamLogo } from '@/components/ui/TeamLogo'
 import { GlassButton } from '@/components/ui/GlassButton'
-import { ShareIcon, ChevronDown } from '@/components/ui/Icons'
+import { ShareIcon, ChevronDown, ChevronRight } from '@/components/ui/Icons'
 import { liveStatus, cardStatusLabel, heroStyle, type LiveStatus } from '@/lib/league/weekView'
 import { kickoffLabel, spreadText, teamSpread, quarterLabel } from '@/lib/league/format'
 import type { Player } from '@/lib/league/LeagueContext'
 import type { PickRow, WeekGame } from '@/lib/league/useWeek'
-import { PoolSplitPanel, LockedReveal } from './PoolSplitPanel'
+import { PoolSplitPanel } from './PoolSplitPanel'
 
 const ROW_BG = 'rgba(28,28,30,0.46)'
 
@@ -152,31 +152,58 @@ function MyPickRow({ game, team, status, expanded, onToggle, onOpen, allPicks, p
   const myScore = isAway ? game.away_score : game.home_score
   const oppScore = isAway ? game.home_score : game.away_score
   const chip = status !== 'pending' ? STATUS_CHIP[status] : null
+  const label = (
+    <>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#FFF', letterSpacing: '-0.01em' }}>{team}</span>
+        <span style={{ fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.74)' }}>{spreadText(teamSpread(game, team))}</span>
+        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>·</span>
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.74)' }}>{isAway ? `@ ${opp}` : `vs ${opp}`}</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+        {started && myScore !== null ? (
+          <>
+            <span style={{ fontSize: 12.5, fontFamily: FONT_DISPLAY, letterSpacing: '0.02em', color: '#FFF' }}>{myScore}-{oppScore}</span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.74)', fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase' }}>
+              {game.status === 'final' ? 'FINAL' : quarterLabel(game.status, game.period, game.clock)}
+            </span>
+          </>
+        ) : (
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.74)' }}>{kickoffLabel(game.kickoff_time)}</span>
+        )}
+      </div>
+    </>
+  )
+  const logo = (
+    <span style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <TeamLogo code={team} size={22} />
+    </span>
+  )
+
+  // Before kickoff the whole row opens the Scouting Report (sides are hidden
+  // until kickoff anyway). After kickoff: logo opens the game, row shows sides.
+  if (!started) {
+    return (
+      <button onClick={onOpen} aria-label={`Scouting report: ${game.away_team} at ${game.home_team}`} style={{
+        display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 14px', background: ROW_BG, borderRadius: 14,
+        border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+      }}>
+        {logo}
+        <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', color: 'rgba(255,255,255,0.85)', background: 'rgba(255,255,255,0.12)', padding: '4px 8px', borderRadius: 999, flexShrink: 0 }}>SCOUT</span>
+        <ChevronRight size={14} strokeWidth={2.5} color="rgba(255,255,255,0.55)" style={{ flexShrink: 0 }} />
+      </button>
+    )
+  }
+
   return (
     <div style={{ background: ROW_BG, borderRadius: 14, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px' }}>
-        <button onClick={onOpen} aria-label={`Open ${game.away_team} at ${game.home_team}`} style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(255,255,255,0.14)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer', padding: 0 }}>
-          <TeamLogo code={team} size={22} />
+        <button onClick={onOpen} aria-label={`Open ${game.away_team} at ${game.home_team}`} style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', borderRadius: 16 }}>
+          {logo}
         </button>
         <button onClick={onToggle} aria-expanded={expanded} style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: '#FFF', letterSpacing: '-0.01em' }}>{team}</span>
-            <span style={{ fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.74)' }}>{spreadText(teamSpread(game, team))}</span>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>·</span>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.74)' }}>{isAway ? `@ ${opp}` : `vs ${opp}`}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-            {started && myScore !== null ? (
-              <>
-                <span style={{ fontSize: 12.5, fontFamily: FONT_DISPLAY, letterSpacing: '0.02em', color: '#FFF' }}>{myScore}-{oppScore}</span>
-                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.74)', fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase' }}>
-                  {game.status === 'final' ? 'FINAL' : quarterLabel(game.status, game.period, game.clock)}
-                </span>
-              </>
-            ) : (
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.74)' }}>{kickoffLabel(game.kickoff_time)}</span>
-            )}
-          </div>
+          {label}
         </button>
         {chip && (
           <span style={{ fontSize: 10, fontWeight: 800, color: chip.color, background: `${chip.color}1F`, padding: '4px 8px', borderRadius: 6, letterSpacing: '0.05em' }}>
@@ -187,9 +214,7 @@ function MyPickRow({ game, team, status, expanded, onToggle, onOpen, allPicks, p
       </div>
       {expanded && (
         <div style={{ animation: 'fadeIn 0.28s ease-out' }}>
-          {started
-            ? <PoolSplitPanel game={game} picks={allPicks} players={players} me={me} />
-            : <LockedReveal text={`Once this game starts, you’ll see who picked ${team} vs ${opp}.`} />}
+          <PoolSplitPanel game={game} picks={allPicks} players={players} me={me} />
         </div>
       )}
     </div>
