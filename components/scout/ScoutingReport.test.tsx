@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { ScoutingReportView, showsScouting, agoLabel } from './ScoutingReport'
+import { ScoutingReportView, showsScouting, agoLabel, axisTicks } from './ScoutingReport'
 import type { ReportRow } from '@/lib/scout/types'
 
 const game = { id: 'g1', home_team: 'GB', away_team: 'SF', kickoff_time: '2026-12-14T01:20:00Z', spread: 3, status: 'scheduled' }
@@ -40,11 +40,27 @@ describe('ScoutingReportView', () => {
     expect(screen.getByText('1 signal for SF · 0 for GB · 0 already priced in')).toBeTruthy()
   })
 
+  it('puts the title and update time together at the top, and the pool line in a spread box', () => {
+    render(<ScoutingReportView game={game} report={row()} watching={false} onToggleWatch={() => {}} now={now} />)
+    expect(screen.getByText('Scouting Report')).toBeTruthy()
+    expect(screen.getByTestId('spread-box').textContent).toMatch(/SF.*−3.*GB.*\+3/)
+    expect(screen.queryByText(/Pool \+3|Pool −3/)).toBeNull()
+  })
+
+  it('draws YOU vs MARKET with no key-number markers, and a one-line biggest move', () => {
+    render(<ScoutingReportView game={game} report={row()} watching={false} onToggleWatch={() => {}} now={now} />)
+    expect(screen.getByText('YOU −3')).toBeTruthy()
+    expect(screen.getByText('MARKET −4')).toBeTruthy()
+    expect(screen.queryByText(/KEY/)).toBeNull()
+    expect(screen.getByText('Biggest move')).toBeTruthy()
+    expect(screen.getByText('1 pt, Sat')).toBeTruthy()
+  })
+
   it('says the pool line is not locked yet', () => {
     const r = row()
     r.line.pool = null
     render(<ScoutingReportView game={{ ...game, spread: null }} report={r} watching={false} onToggleWatch={() => {}} now={now} />)
-    expect(screen.getAllByText('Pool line locks Tue').length).toBeGreaterThan(0)
+    expect(screen.getByText(/Pool line locks Tuesday/)).toBeTruthy()
   })
 
   it('shows the no-explanation copy when nothing was verified', () => {
@@ -60,6 +76,15 @@ describe('showsScouting', () => {
     expect(showsScouting(game, now)).toBe(true)
     expect(showsScouting(game, new Date('2026-12-14T01:20:00Z'))).toBe(false)
     expect(showsScouting({ ...game, status: 'in_progress' }, now)).toBe(false)
+  })
+})
+
+describe('axisTicks', () => {
+  it('uses half points for a small gap', () => expect(axisTicks(2, 4)).toEqual([2, 2.5, 3, 3.5, 4]))
+  it('widens the step so a big move stays readable', () => {
+    const t = axisTicks(-3, 14)
+    expect(t.length).toBeLessThanOrEqual(7)
+    expect(t[1] - t[0]).toBeGreaterThanOrEqual(2)
   })
 })
 
