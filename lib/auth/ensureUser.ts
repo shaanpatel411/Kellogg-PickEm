@@ -14,6 +14,10 @@ export function nameFromEmail(email: string): string {
   return words.length ? words.join(' ') : 'Player'
 }
 
+export function profileName(email: string, name?: string): string {
+  return name?.trim() || nameFromEmail(email)
+}
+
 function colorFor(id: string): string {
   let h = 0
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
@@ -23,7 +27,7 @@ function colorFor(id: string): string {
 // First sign-in: create the league profile row, then give the player a
 // preview-season history so every screen has their data. Safe to call on
 // every sign-in — both steps are no-ops once done.
-export async function ensureUser(admin: SupabaseClient, authUser: { id: string; email: string }): Promise<{ created: boolean }> {
+export async function ensureUser(admin: SupabaseClient, authUser: { id: string; email: string; name?: string }): Promise<{ created: boolean }> {
   const { data: existing, error: selectError } = await admin
     .from('users').select('id, name').eq('id', authUser.id).maybeSingle()
   if (selectError) throw selectError
@@ -31,7 +35,7 @@ export async function ensureUser(admin: SupabaseClient, authUser: { id: string; 
   let name = existing?.name as string | undefined
   let created = false
   if (!existing) {
-    name = nameFromEmail(authUser.email)
+    name = profileName(authUser.email, authUser.name)
     const { error } = await admin.from('users').insert({
       id: authUser.id,
       name,

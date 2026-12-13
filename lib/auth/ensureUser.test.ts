@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nameFromEmail } from './ensureUser'
+import { nameFromEmail, profileName } from './ensureUser'
 
 describe('nameFromEmail', () => {
   it('title-cases dotted local parts and strips digits', () => {
@@ -14,4 +14,9 @@ describe('nameFromEmail', () => {
   it('falls back to Player when nothing is left', () => {
     expect(nameFromEmail('2027@x.com')).toBe('Player')
   })
+})
+
+describe('profileName', () => {
+  it('uses an explicit name when given (e.g. guests)', () => expect(profileName('guest-4821@x.test', 'Guest 4821')).toBe('Guest 4821'))
+  it('otherwise derives it from the email', () => expect(profileName('jane.doe@x.com')).toBe('Jane Doe'))
 })

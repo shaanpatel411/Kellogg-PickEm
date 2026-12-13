@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
@@ -7,7 +7,13 @@ export default function LoginPage() {
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [demoLoading, setDemoLoading] = useState(false)
   const supabase = createClient()
+
+  useEffect(() => {
+    const msg = new URLSearchParams(window.location.search).get('demo_error')
+    if (msg) setError(msg)
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -30,7 +36,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8">
           <p className="text-xs font-bold tracking-widest uppercase text-purple-700 mb-1">
-            NFL 2025
+            NFL 2026
           </p>
           <h1 className="text-3xl font-black text-gray-11">
             Kellogg Pick&apos;Em
@@ -69,6 +75,26 @@ export default function LoginPage() {
             </button>
             <p className="text-xs text-center text-gray-9">
               Sign-ups are invite-only. Contact the commissioner if you can&apos;t access your account.
+            </p>
+          </form>
+        )}
+
+        {!sent && (
+          <form method="post" action="/api/demo/login" onSubmit={() => setDemoLoading(true)} className="mt-6">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="h-px flex-1 bg-gray-4" />
+              <span className="text-xs font-bold tracking-wider uppercase text-gray-9">or</span>
+              <span className="h-px flex-1 bg-gray-4" />
+            </div>
+            <button
+              type="submit"
+              disabled={demoLoading}
+              className="w-full border-2 border-purple-700 text-purple-700 hover:bg-purple-50 font-bold py-3 rounded-pill transition-colors disabled:opacity-60"
+            >
+              {demoLoading ? 'Setting up your demo…' : 'Try the demo'}
+            </button>
+            <p className="text-xs text-center text-gray-9 mt-2">
+              No email needed. You&apos;ll join the 2026 preview league as a guest.
             </p>
           </form>
         )}
