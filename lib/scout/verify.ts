@@ -4,7 +4,8 @@
 //
 //   1. evidence  — every cited id was actually returned by a tool in this run
 //   2. numbers   — moved_points matches the cited line readings (±0.25)
-//   3. timing    — a cause that pushed the line happened before the move;
+//   3. timing    — a cause that pushed the line happened before the move (an
+//                  injury only counts if we saw its status change);
 //                  "priced in" means the move came first (or within 30 min)
 //   4. direction — a line_move's direction matches the sign of the real move
 //   5. results   — a recent result (shown as LIKELY) must be one of the team's
@@ -13,7 +14,7 @@
 //                  the result and the real move, and quote only its own numbers
 import type { ScoutBundle } from './data'
 import { crossedKeys, marketOf } from './market'
-import { lineSeries, recentResults } from './tools'
+import { injuryEvidenceId, lineSeries, recentResults } from './tools'
 import type { Findings, LineFacts, ProposedSignal, Pull } from './types'
 
 export const NUMBER_TOLERANCE = 0.25
@@ -54,7 +55,6 @@ interface Reading { id: string; t: number; market: number }
 
 function readings(b: ScoutBundle): Map<string, Reading> {
   const m = new Map<string, Reading>()
-  if (b.opener) m.set('open', { id: 'open', t: -Infinity, market: b.opener.spread })
   for (const s of lineSeries(b.snapshots)) m.set(`line:${s.at}`, { id: `line:${s.at}`, t: Date.parse(s.at), market: s.market })
   return m
 }
@@ -92,6 +92,14 @@ function check(s: ProposedSignal, b: ScoutBundle, seen: Set<string>, lines: Map<
   }
 
   if (s.kind === 'result') return checkResult(s, b, cited, actual)
+
+  if (s.kind === 'injury') {
+    // ESPN's updated time is a refresh stamp (whole lists refresh at once on game day).
+    // We only know when an injury broke if we saw its status change between reports.
+    const changed = s.evidence.filter(id => id.startsWith('inj:'))
+      .every(id => b.injuries.some(i => injuryEvidenceId(i) === id && i.prevStatus !== null))
+    if (!changed) return 'timing: we never saw this status change, so we don\'t know when it was reported'
+  }
 
   if (s.kind === 'injury' || s.kind === 'news') {
     const events = s.evidence.map(id => eventTime(b, id)).filter((t): t is number => t !== null)
@@ -136,7 +144,7 @@ export function lineFacts(b: ScoutBundle, kept: ProposedSignal[]): LineFacts {
   const series = lineSeries(b.snapshots)
   const last = series.at(-1)?.at
   const { market, booksAgree, books } = marketOf(b.snapshots.filter(s => s.captured_at === last).map(s => s.home_spread))
-  const opened = b.opener ?? (series[0] ? { spread: series[0].market, at: series[0].at } : null)
+  const opened = series[0] ? { spread: series[0].market, at: series[0].at } : null
   const base = b.game.pool ?? opened?.spread ?? null
   const crossed = market !== null && base !== null ? crossedKeys(base, market) : []
 

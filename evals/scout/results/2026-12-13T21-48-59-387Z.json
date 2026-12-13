@@ -1,0 +1,178 @@
+{
+  "model": "claude-sonnet-5-5",
+  "ranAt": "2026-12-13T21:48:59.387Z",
+  "results": [
+    {
+      "scenario": "1. Injury news, then the line moves → explained, toward the right side",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "explained",
+      "kept": [
+        "line_move/toward_away: Line moved 2 points toward SF",
+        "injury/toward_away: Packers QB Jordan Love ruled out",
+        "news/toward_away: Packers confirm Love will miss Sunday"
+      ],
+      "decisions": [
+        {
+          "title": "Line moved 2 points toward SF",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Packers QB Jordan Love ruled out",
+          "kind": "injury",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Packers confirm Love will miss Sunday",
+          "kind": "news",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 6021,
+        "output": 800
+      },
+      "costUsd": 0.02004,
+      "seconds": 5.529
+    },
+    {
+      "scenario": "2. Line moves, THEN news breaks → the news is priced in, never the cause",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "no_explanation",
+      "kept": [
+        "line_move/toward_away: Line moved 1.5 points toward SF",
+        "news/priced_in: Packers WR Watson questionable"
+      ],
+      "decisions": [
+        {
+          "title": "Line moved 1.5 points toward SF",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Packers WR Watson questionable",
+          "kind": "news",
+          "direction": "priced_in",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_results",
+        "get_recent_results"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 9448,
+        "output": 742
+      },
+      "costUsd": 0.02632,
+      "seconds": 5.086
+    },
+    {
+      "scenario": "3. A 1.5-point move with no injuries or news → no invented cause",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "no_explanation",
+      "kept": [
+        "line_move/toward_away: Line moved toward SF, no cause found"
+      ],
+      "decisions": [
+        {
+          "title": "Line moved toward SF, no cause found",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_results",
+        "get_recent_results"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 9320,
+        "output": 586
+      },
+      "costUsd": 0.0245,
+      "seconds": 3.91
+    },
+    {
+      "scenario": "5. Blowout result, then the line moves with no news → a LIKELY result cause, right side",
+      "pass": true,
+      "failure": null,
+      "agentStatus": "explained",
+      "kept": [
+        "line_move/toward_away: Market moved 2 points toward 49ers",
+        "result/toward_away: Packers lost 34-14 at Detroit as 3-point underdogs"
+      ],
+      "decisions": [
+        {
+          "title": "Market moved 2 points toward 49ers",
+          "kind": "line_move",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        },
+        {
+          "title": "Packers lost 34-14 at Detroit as 3-point underdogs",
+          "kind": "result",
+          "direction": "toward_away",
+          "kept": true,
+          "reason": "passed all checks"
+        }
+      ],
+      "tools": [
+        "get_line_history",
+        "get_injuries",
+        "get_injuries",
+        "get_news",
+        "get_news",
+        "get_recent_results",
+        "get_recent_results"
+      ],
+      "revised": false,
+      "tokens": {
+        "input": 9671,
+        "output": 817
+      },
+      "costUsd": 0.02751,
+      "seconds": 5.418
+    },
+    {
+      "scenario": "4. quarter-point wobble",
+      "pass": true,
+      "triggers": [],
+      "costUsd": 0
+    }
+  ]
+}

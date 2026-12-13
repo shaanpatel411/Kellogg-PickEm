@@ -16,9 +16,8 @@ export function fixtureBundle(over: Partial<ScoutBundle> = {}): ScoutBundle {
       { captured_at: '2026-12-12T18:00:00Z', book: 'fanduel', home_spread: 4 },
       { captured_at: '2026-12-12T18:00:00Z', book: 'betmgm', home_spread: 4.5 },
     ],
-    opener: { spread: 2.5, at: null },
     injuries: [
-      { team: 'GB', player: 'Jordan Love', position: 'QB', status: 'Questionable', prevStatus: null, updated: '2026-12-12T15:00:00Z' },
+      { team: 'GB', player: 'Jordan Love', position: 'QB', status: 'Questionable', prevStatus: 'Probable', updated: '2026-12-12T15:00:00Z' },
       { team: 'SF', player: 'Deebo Samuel Sr.', position: 'WR', status: 'Out', prevStatus: 'Questionable', updated: '2026-12-11T20:00:00Z' },
     ],
     news: [

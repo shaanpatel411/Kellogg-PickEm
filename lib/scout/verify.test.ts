@@ -6,7 +6,7 @@ import type { ProposedSignal } from './types'
 const L1 = 'line:2026-12-12T12:00:00Z'
 const L2 = 'line:2026-12-12T18:00:00Z'
 const INJ = 'inj:GB:jordan-love:2026-12-12T15:00:00Z'
-const seen = new Set(['open', L1, L2, INJ, 'news:101', 'res:SF:14', 'res:SF:13', 'res:SF:12', 'res:GB:13'])
+const seen = new Set([L1, L2, INJ, 'news:101', 'res:SF:14', 'res:SF:13', 'res:SF:12', 'res:GB:13'])
 
 const move: ProposedSignal = {
   kind: 'line_move', title: 'Line moved toward SF', detail: 'GB +3 to +4.', direction: 'toward_away',
@@ -34,6 +34,13 @@ describe('verify', () => {
   it('drops a move whose size is off by more than a quarter point', () => {
     expect(run({ ...move, claims: { moved_points: 1.5 } }).decisions[0].reason).toMatch(/^numbers/)
     expect(run({ ...move, claims: { moved_points: 1.25 } }).kept).toHaveLength(1)
+  })
+
+  it('drops an injury whose status we never saw change (ESPN\'s updated time is only a refresh)', () => {
+    const b = fixtureBundle()
+    b.injuries[0].prevStatus = null
+    expect(run(injury, b).decisions[0].reason).toMatch(/^timing: .*never saw/)
+    expect(run({ ...injury, direction: 'priced_in', evidence: [INJ, L1] }, b).decisions[0].reason).toMatch(/^timing: .*never saw/)
   })
 
   it('drops a cause that happened after the move it claims to explain', () => {
@@ -78,27 +85,28 @@ describe('verify: recent results (labeled Likely)', () => {
   })
 
   it('drops a result when the cited readings moved the other way', () => {
-    // GB lost by 20 as 3-point dogs → toward SF; but open 2.5 → 3 → 4 all move toward SF, so build a contrary bundle.
-    const b = fixtureBundle({ opener: { spread: 5, at: null } })
-    expect(run({ ...result, evidence: ['res:SF:14', 'open', L2] }, b).decisions[0].reason).toMatch(/^direction/)
+    const b = fixtureBundle()
+    b.snapshots = b.snapshots.map(x => ({ ...x, home_spread: x.captured_at === '2026-12-12T18:00:00Z' ? 2 : x.home_spread }))
+    expect(run(result, b).decisions[0].reason).toMatch(/^direction/)
   })
 
   it('drops a result from a game that ended after the move', () => {
-    expect(reason({ ...result, evidence: ['res:SF:14', 'open', L1] })).toMatch(/^timing/)
+    const b = fixtureBundle()
+    b.results[0] = { ...b.results[0], endedAt: '2026-12-12T19:00:00Z' }
+    expect(run(result, b).decisions[0].reason).toMatch(/^timing/)
   })
 
-  it('drops a result the earlier reading already reflected, but allows it against the open', () => {
+  it('drops a result our first reading already reflected', () => {
     const gb: ProposedSignal = { ...result, title: 'GB lost to DET 34-14', detail: 'GB lost by 20 as 3-point underdogs.', evidence: ['res:GB:13', L1, L2] }
     expect(reason(gb)).toMatch(/^timing/)
-    expect(run({ ...gb, evidence: ['res:GB:13', 'open', L2] }).kept).toHaveLength(1)
   })
 
   it('drops a result that beat or missed the spread by under 3', () => {
-    expect(reason({ ...result, title: 'SF lost at LAR', detail: 'SF lost 24-20.', direction: 'toward_home', evidence: ['res:SF:13', 'open', L2] })).toMatch(/^result/)
+    expect(reason({ ...result, title: 'SF lost at LAR', detail: 'SF lost 24-20.', direction: 'toward_home', evidence: ['res:SF:13', L1, L2] })).toMatch(/^result/)
   })
 
   it('drops a result older than the team\'s two most recent games', () => {
-    expect(reason({ ...result, title: 'SF beat ARI', detail: 'SF won 27-17.', evidence: ['res:SF:12', 'open', L2] })).toMatch(/^result/)
+    expect(reason({ ...result, title: 'SF beat ARI', detail: 'SF won 27-17.', evidence: ['res:SF:12', L1, L2] })).toMatch(/^result/)
   })
 
   it('never treats a result as priced in', () => {
@@ -126,9 +134,9 @@ describe('computePull', () => {
 })
 
 describe('lineFacts', () => {
-  it('summarises market, opener, agreement, key crossings and the biggest mover', () => {
+  it('summarises market, our first reading as the open, agreement, key crossings and the biggest mover', () => {
     const f = lineFacts(fixtureBundle(), [move, injury])
-    expect(f).toMatchObject({ pool: 3, market: 4, opened: { spread: 2.5, at: null }, booksAgree: 3, books: 3, crossed: [] })
+    expect(f).toMatchObject({ pool: 3, market: 4, opened: { spread: 3, at: '2026-12-12T12:00:00Z' }, booksAgree: 3, books: 3, crossed: [] })
     expect(f.biggestMover).toEqual({ day: 'Sat', points: 1, cause: 'Packers QB is questionable' })
   })
   it('flags a key-number crossing between the pool line and the market', () => {
@@ -142,6 +150,7 @@ describe('lineFacts', () => {
     expect(f.crossed).toEqual([])
     const g = fixtureBundle()
     g.game.pool = null
-    expect(lineFacts(g, []).crossed).toEqual([3]) // opener 2.5 → market 4
+    g.snapshots = g.snapshots.map(x => ({ ...x, home_spread: x.captured_at === '2026-12-12T12:00:00Z' ? 2.5 : x.home_spread }))
+    expect(lineFacts(g, []).crossed).toEqual([3]) // first reading 2.5 → market 4
   })
 })

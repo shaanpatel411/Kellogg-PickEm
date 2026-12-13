@@ -12,13 +12,13 @@ import { DISPLAY_TZ } from '@/lib/league/format'
 import { investigate, INVESTIGATOR_MODEL, type ModelClient } from './agent'
 import { verify, computePull, lineFacts } from './verify'
 import { write, WRITER_MODEL, type WriterClient } from './write'
-import { loadBundle, parseScoutSummary, injuryKey, type ScoutBundle } from './data'
+import { loadBundle, parseScoutSummary, injuryKey, TRACK_WINDOW_MS, type ScoutBundle } from './data'
 import { bookSpreads, crossedKeys, detectTriggers, marketOf, MOVE_THRESHOLD } from './market'
 import { costUsd } from './cost'
 import type { ReportInputs, ReportRow, Trigger } from './types'
 
 export const MAX_RUNS_PER_TICK = 6
-const HORIZON_MS = 8 * 24 * 3600_000
+const HORIZON_MS = TRACK_WINDOW_MS // start tracking (and scouting) a game two weeks out
 const PRIORITY: Trigger[] = ['manual', 'line_move', 'injury_change', 'news', 'new_game', 'stale']
 
 export interface Clients { investigator: ModelClient; writer: WriterClient }

@@ -14,9 +14,11 @@ describe('lineSeries', () => {
 describe('runTool', () => {
   const b = fixtureBundle()
 
-  it('get_line_history returns the series, opener and current books, each with an evidence id', () => {
+  it('get_line_history returns the series and current books; the opening line is our first reading', () => {
     const r = runTool(b, 'get_line_history', { game_id: 'g1' })
-    expect(r.evidenceIds).toEqual(['open', 'line:2026-12-12T12:00:00Z', 'line:2026-12-12T18:00:00Z'])
+    expect(r.evidenceIds).toEqual(['line:2026-12-12T12:00:00Z', 'line:2026-12-12T18:00:00Z'])
+    expect((r.content as { opening_home_line: unknown }).opening_home_line)
+      .toEqual({ evidence_id: 'line:2026-12-12T12:00:00Z', home_line: 3, at: '2026-12-12T12:00:00Z' })
     const c = r.content as { pool_home_line: number; series: { evidence_id: string; market_home_line: number }[]; current_books: unknown[] }
     expect(c.pool_home_line).toBe(3)
     expect(c.series[1]).toMatchObject({ evidence_id: 'line:2026-12-12T18:00:00Z', market_home_line: 4 })

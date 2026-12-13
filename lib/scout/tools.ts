@@ -27,6 +27,8 @@ function teamArg(b: ScoutBundle, input: Record<string, unknown>): string {
   return team
 }
 
+export const injuryEvidenceId = (i: ScoutBundle['injuries'][number]) => `inj:${i.team}:${slug(i.player)}:${i.updated}`
+
 /** A team's last 3 completed games, newest first. */
 export function recentResults(b: ScoutBundle, team: string, n = 3): ScoutBundle['results'] {
   return b.results.filter(r => r.team === team).sort((x, y) => y.endedAt.localeCompare(x.endedAt)).slice(0, n)
@@ -39,12 +41,12 @@ export function runTool(b: ScoutBundle, name: string, input: Record<string, unkn
       const last = series.at(-1)?.at
       const current = b.snapshots.filter(s => s.captured_at === last)
       return {
-        evidenceIds: [...(b.opener ? ['open'] : []), ...series.map(s => `line:${s.at}`)],
+        evidenceIds: series.map(s => `line:${s.at}`),
         content: {
-          note: 'All lines are the HOME team line (negative = home favored). Readings start when we began recording.',
+          note: 'All lines are the HOME team line (negative = home favored). We track each game for the two weeks before kickoff; the opening line is our first reading.',
           home: b.game.home, away: b.game.away,
           pool_home_line: b.game.pool,
-          opening_home_line: b.opener ? { evidence_id: 'open', home_line: b.opener.spread } : null,
+          opening_home_line: series[0] ? { evidence_id: `line:${series[0].at}`, home_line: series[0].market, at: series[0].at } : null,
           series: series.map(s => ({ evidence_id: `line:${s.at}`, at: s.at, market_home_line: s.market, books: s.books })),
           current_books: current.map(s => ({ book: s.book, home_line: s.home_spread })),
         },
@@ -53,7 +55,7 @@ export function runTool(b: ScoutBundle, name: string, input: Record<string, unkn
     case 'get_injuries': {
       const team = teamArg(b, input)
       const rows = b.injuries.filter(i => i.team === team).map(i => ({
-        evidence_id: `inj:${team}:${slug(i.player)}:${i.updated}`,
+        evidence_id: injuryEvidenceId(i),
         player: i.player, position: i.position, status: i.status, previous_status: i.prevStatus, updated_at: i.updated,
       }))
       return { evidenceIds: rows.map(r => r.evidence_id), content: rows }
@@ -97,7 +99,7 @@ export const TOOL_DEFS: Anthropic.Beta.Messages.BetaTool[] = [
   },
   {
     name: 'get_injuries', strict: true,
-    description: 'Current injury report for one team: player, position, status, previous status if it changed since our last report, and when it was last updated.',
+    description: 'Current injury report for one team: player, position, status, and previous_status if we saw it change since our last report. updated_at is when ESPN last refreshed the entry, not when the news broke, so only entries with a previous_status have a usable time. It does not say who starts.',
     input_schema: { type: 'object', properties: { team: TEAM }, required: ['team'], additionalProperties: false },
   },
   {

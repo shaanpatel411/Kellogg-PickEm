@@ -14,8 +14,8 @@ export interface ScoutBundle {
     records: { home: string | null; away: string | null }
     pool: number | null
   }
+  /** Our own line readings, only from the tracking window (the first one is the "opening" line). */
   snapshots: { captured_at: string; book: string; home_spread: number }[]
-  opener: { spread: number; at: string | null } | null
   injuries: { team: string; player: string; position: string | null; status: string; prevStatus: string | null; updated: string }[]
   news: { id: string; headline: string; description: string; published: string; teams: string[] }[]
   /** Completed games for both teams. spread = that team's line; cover = how much it beat (+) or missed (−) the spread by. */
@@ -62,13 +62,13 @@ export function parseScoutSummary(json: unknown, teams: { home: string; away: st
   return { injuries, news, venue: d.gameInfo?.venue?.fullName ?? null, records: { home: rec('home'), away: rec('away') } }
 }
 
-/** Pure: ESPN core odds → DraftKings opening home spread. */
-export function parseOpener(json: unknown): { spread: number; at: string | null } | null {
-  const items: Json[] = ((json ?? {}) as Json).items ?? []
-  const dk = items.find(i => /draftkings/i.test(i.provider?.name ?? '')) ?? items[0]
-  const raw = dk?.homeTeamOdds?.open?.pointSpread?.american
-  const n = raw === undefined ? NaN : Number(String(raw).replace('+', ''))
-  return Number.isFinite(n) ? { spread: n, at: null } : null
+/** We track each game's line for the two weeks before kickoff; that first reading is its "opening" line.
+ *  (ESPN's own "open" is undated and is often a preseason number, so we don't use it.) */
+export const TRACK_WINDOW_MS = 14 * 24 * 3600_000
+
+export function trackedSnapshots<T extends { captured_at: string }>(snaps: T[], kickoff: string): T[] {
+  const from = Date.parse(kickoff) - TRACK_WINDOW_MS
+  return snaps.filter(s => Date.parse(s.captured_at) >= from)
 }
 
 async function getJson(url: string): Promise<unknown | null> {
@@ -88,10 +88,9 @@ export async function loadBundle(admin: SupabaseClient, gameId: string, prev: Re
   const locked = !!(g.weeks as unknown as { lines_snapshot_at: string | null } | null)?.lines_snapshot_at
   const teams = { home: g.home_team as string, away: g.away_team as string }
 
-  const [snapRes, summary, odds, results] = await Promise.all([
+  const [snapRes, summary, results] = await Promise.all([
     admin.from('line_snapshots').select('captured_at, book, home_spread').eq('game_id', gameId).order('captured_at'),
     g.espn_event_id ? getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${g.espn_event_id}`) : null,
-    g.espn_event_id ? getJson(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${g.espn_event_id}/competitions/${g.espn_event_id}/odds`) : null,
     loadResults(admin, [teams.home, teams.away]),
   ])
   const s = parseScoutSummary(summary, teams, prev)
@@ -100,8 +99,7 @@ export async function loadBundle(admin: SupabaseClient, gameId: string, prev: Re
       id: g.id, home: teams.home, away: teams.away, kickoff: g.kickoff_time, venue: s.venue, records: s.records,
       pool: locked && g.spread !== null ? Number(g.spread) : null,
     },
-    snapshots: (snapRes.data ?? []).map(r => ({ captured_at: new Date(r.captured_at).toISOString(), book: r.book, home_spread: Number(r.home_spread) })),
-    opener: parseOpener(odds),
+    snapshots: trackedSnapshots((snapRes.data ?? []).map(r => ({ captured_at: new Date(r.captured_at).toISOString(), book: r.book, home_spread: Number(r.home_spread) })), g.kickoff_time),
     injuries: s.injuries,
     news: s.news,
     results,

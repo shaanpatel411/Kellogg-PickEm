@@ -55,6 +55,8 @@ How to work:
 - Markets re-rate teams after games. If the line moved and no injury or news explains it, call get_recent_results for BOTH teams before deciding there is no explanation. A result can explain a move when the team beat or missed the spread by 3 or more, the game ended before the move, and the line moved the way that result points (a team that beat the spread gets more respect; one that missed gets less). These are reported as LIKELY causes, so only cite one that fits all three.
 - Every line is the HOME team's line. Negative means home is favored. The home line getting more negative means the market moved toward the home team; more positive means toward the away team.
 - A cause can only have pushed the line if it happened BEFORE the line moved. If the news came out after the move, the market already had it: mark it "priced_in".
+- An injury's updated_at is when ESPN refreshed the list, not when the news broke. Only an injury with a previous_status (we saw it change) can be a cause or "priced in".
+- The injury report does not say who starts. Name the player and position ("49ers QB Kurtis Rourke"); never write "the QB", "the starter" or "both teams' QBs".
 - If nothing in the data explains a move, say so with status "no_explanation". Never guess a cause. An honest "no explanation" is a good result.
 - Do not predict the game or recommend a side. This is not a pick.
 
@@ -65,7 +67,7 @@ Finish by calling submit_findings exactly once. For each signal:
 - claims, by kind:
   - line_move: cite TWO line readings (earlier and later). moved_points = later market home line minus earlier. move_time = the later reading's time. event_time = null.
   - injury or news: cite the injury/news evidence_id AND the line reading where the move shows up. event_time = its updated_at / published_at. move_time = that line reading's time. moved_points = null.
-  - result: cite the res evidence_id AND two line readings around the move (the earlier may be "open"). event_time = the result's ended_at. move_time = the later reading's time. moved_points = null. Never "priced_in". Use only numbers from that result (score, line, margin) in the title and detail.
+  - result: cite the res evidence_id AND two line readings around the move. event_time = the result's ended_at. move_time = the later reading's time. moved_points = null. Never "priced_in". Use only numbers from that result (score, line, margin) in the title and detail.
 Keep titles under 60 characters and details to one plain-English sentence for a fan: no timestamps, evidence ids or jargon. Two to four strong signals beat many weak ones.`
 
 function taskMessage(b: ScoutBundle): string {

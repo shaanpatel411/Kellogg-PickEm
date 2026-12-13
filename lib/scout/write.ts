@@ -94,6 +94,7 @@ Rules:
 - Plain, confident, conversational. No hype, no betting jargon beyond "line", "points", "spread".
 - Never speculate about causes that are not in the signals. If a move has no cause in the input, say plainly that nothing in the data explains it.
 - Do not mention picks, bets or what anyone should do.
+- Name injured players with team and position as given ("49ers QB Kurtis Rourke"). Never call anyone "the QB", "the starter" or "both teams' QBs": the data does not say who starts.
 - Write spreads with the team name (e.g. "CAR -6"), never a bare signed number.
 - Never write clock times, dates, timestamps or evidence ids. Say "before the latest reading" or "after the move" instead.
 - Signals with likely: true are recent game results. Timing and direction fit, but nothing confirms they caused the move: always call them likely or probable factors ("likely", "probably"), never the cause. When a likely factor exists, do not also say nothing explains the move; say nothing confirms it.
