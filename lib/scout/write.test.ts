@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { templateText, numbersOk, write, allowedNumbers, NO_EXPLANATION } from './write'
+import { templateText, numbersOk, write, allowedNumbers, NO_EXPLANATION, dropNoCauseClaims } from './write'
 import type { LineFacts, ProposedSignal, Pull } from './types'
 
 const teams = { home: 'SF', away: 'GB' }
@@ -129,5 +129,50 @@ describe('write', () => {
     expect((await write(facts(), kept, pull(0, 1), teams, client(reply({}, 'refusal')))).usedFallback).toBe(true)
     const boom = { create: async () => { throw new Error('529') } }
     expect((await write(facts(), kept, pull(0, 1), teams, boom)).usedFallback).toBe(true)
+  })
+})
+
+describe('dropNoCauseClaims (a likely result is on the card)', () => {
+  it('cuts a trailing "nothing in the data explains it" clause from a line card', () => {
+    expect(dropNoCauseClaims('The Giants’ line eased from -3 to -2.5, a half-point move toward the Browns, and nothing in the data explains it.'))
+      .toBe('The Giants’ line eased from -3 to -2.5, a half-point move toward the Browns.')
+    expect(dropNoCauseClaims('The line moved one point toward Miami, though nothing in the data explains this move.'))
+      .toBe('The line moved one point toward Miami.')
+  })
+  it('drops a whole read sentence that says the move has no cause in the data', () => {
+    expect(dropNoCauseClaims('Recent results likely moved it toward CLE. The move itself has no other explanation in the data. Six books agree.'))
+      .toBe('Recent results likely moved it toward CLE. Six books agree.')
+    expect(dropNoCauseClaims('The 0.25-point drift itself has no cause in the data beyond that timing. All books agree.')).toBe('All books agree.')
+  })
+  it('keeps the honest "nothing confirms it" wording', () => {
+    const t = 'Recent results likely moved it, though nothing confirms that. Nothing in the data confirms what caused it.'
+    expect(dropNoCauseClaims(t)).toBe(t)
+  })
+  it('leaves text alone if cutting would empty it', () => {
+    expect(dropNoCauseClaims('Nothing in the data explains the move.')).toBe('Nothing in the data explains the move.')
+  })
+})
+
+describe('write: likely results', () => {
+  it('scrubs "nothing explains it" from the cards and read when a result is kept', async () => {
+    const kept = [sig('toward_away', 'line_move', 'Line moved toward GB'), sig('toward_away', 'result', 'GB beat DET')]
+    const out = await write(facts(), kept, pull(0, 1), teams, { create: async () => ({
+      content: [{ type: 'text', text: JSON.stringify({ cards: [
+        { title: 'Line moved toward GB', detail: 'The line moved toward GB, and nothing in the data explains it.' },
+        { title: 'GB beat DET', detail: 'GB covered, which likely helped.' },
+      ], read: 'The line moved toward GB. The move itself has no other explanation in the data.' }) }],
+      stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 },
+    }) as never })
+    expect(out.usedFallback).toBe(false)
+    expect(out.text.cards[0].detail).toBe('The line moved toward GB.')
+    expect(out.text.read).toBe('The line moved toward GB.')
+  })
+  it('leaves "nothing explains it" alone when no result is kept', async () => {
+    const kept = [sig('toward_away', 'line_move', 'Line moved toward GB')]
+    const out = await write(facts(), kept, pull(0, 0), teams, { create: async () => ({
+      content: [{ type: 'text', text: JSON.stringify({ cards: [{ title: 'Line moved toward GB', detail: 'The line moved toward GB, and nothing in the data explains it.' }], read: 'The line moved.' }) }],
+      stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 },
+    }) as never })
+    expect(out.text.cards[0].detail).toBe('The line moved toward GB, and nothing in the data explains it.')
   })
 })

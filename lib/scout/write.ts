@@ -79,6 +79,15 @@ export function templateText(facts: LineFacts, kept: ProposedSignal[], pull: Pul
   return { headline, lineHeadline, lineExplain, cards: kept.map(s => ({ title: s.title, detail: s.detail })), read }
 }
 
+// "Nothing explains the move" contradicts a LIKELY result on the same card, so it is cut when one is kept.
+const NO_CAUSE = String.raw`nothing in [^,.]*?(?:explains|accounts for)|no (?:other |clear |confirmed )?(?:cause|explanation) in the data`
+const NO_CAUSE_CLAUSE = new RegExp(String.raw`,?\s+(?:and|though|but|with|so|while)\s+[^,.]*?(?:${NO_CAUSE})[^,.]*`, 'gi')
+const NO_CAUSE_ANY = new RegExp(NO_CAUSE, 'i')
+export function dropNoCauseClaims(text: string): string {
+  const kept = text.replace(NO_CAUSE_CLAUSE, '').split(/(?<=[.!?])\s+/).filter(s => !NO_CAUSE_ANY.test(s)).join(' ').trim()
+  return kept || text
+}
+
 const NUM = /\d+(?:\.\d+)?/g
 export function allowedNumbers(input: unknown): Set<string> {
   return new Set(JSON.stringify(input).match(NUM) ?? [])
@@ -164,8 +173,9 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
   const prose = [out.read, ...cards.flatMap(c => [c.title as string, c.detail as string])]
   if (!prose.every(p => numbersOk(p, allowed))) return fallback('numbers: prose contained a number not in the input')
 
+  const scrub = kept.some(s => s.kind === 'result') ? dropNoCauseClaims : (t: string) => t
   return {
-    text: { ...base, read: out.read, cards: cards.map(c => ({ title: c.title as string, detail: c.detail as string })) },
+    text: { ...base, read: scrub(out.read), cards: cards.map(c => ({ title: c.title as string, detail: scrub(c.detail as string) })) },
     usedFallback: false,
     usage,
   }
