@@ -176,3 +176,17 @@ describe('write: likely results', () => {
     expect(out.text.cards[0].detail).toBe('The line moved toward GB, and nothing in the data explains it.')
   })
 })
+
+describe('write: line formatting', () => {
+  it('gives the writer each line from the favorite’s side, never raw home numbers', async () => {
+    let sent: { system: string; messages: { content: string }[] } | undefined
+    const client = { create: async (req: never) => { sent = req; return { content: [{ type: 'text', text: '{}' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } } as never } }
+    await write(facts({ market: 9.5, opened: { spread: 7.5, at: null }, pool: null }), [sig('toward_away', 'line_move', 'Line moved')], pull(0, 1), { home: 'PHI', away: 'SEA' }, client)
+    const input = JSON.parse(sent!.messages[0].content)
+    expect(input.market_line).toBe('SEA −9.5')
+    expect(input.opening_line).toBe('SEA −7.5')
+    expect(input.pool_line).toBeNull()
+    expect(input).not.toHaveProperty('market_home_line')
+    expect(sent!.system).toMatch(/exactly as given in market_line/)
+  })
+})

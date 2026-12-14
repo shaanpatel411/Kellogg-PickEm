@@ -105,7 +105,7 @@ Rules:
 - Never speculate about causes that are not in the signals. If a move has no cause in the input, say plainly that nothing in the data explains it.
 - Do not mention picks, bets or what anyone should do.
 - Name injured players with team and position as given ("49ers QB Kurtis Rourke"). Never call anyone "the QB", "the starter" or "both teams' QBs": the data does not say who starts.
-- Write spreads with the team name (e.g. "CAR -6"), never a bare signed number.
+- Write spreads exactly as given in market_line, opening_line and pool_line (the favorite's side, e.g. "SEA −9.5"). Never put a minus on the underdog, never write a bare number for a line, and ignore any other sign convention in the signal text.
 - Never write clock times, dates, timestamps or evidence ids. Say "before the latest reading" or "after the move" instead.
 - Signals with likely: true are recent game results. Timing and direction fit, but nothing confirms they caused the move: always call them likely or probable factors ("likely", "probably"), never the cause. When a likely factor exists, do not also say nothing explains the move; say nothing confirms it.
 Return:
@@ -130,10 +130,12 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
   const fallback = (reason: string): WriteResult => ({ text: base, usedFallback: true, fallbackReason: reason, usage })
   if (kept.length === 0) return fallback('no signals: template copy')
 
+  const fav = (facts.market ?? 0) <= 0
+  const line = (n: number | null) => (n === null ? null : lineFor(teams, n, fav))
   const side = (d: ProposedSignal['direction']) => (d === 'toward_home' ? teams.home : d === 'toward_away' ? teams.away : 'priced in')
   const input = {
     home: teams.home, away: teams.away,
-    pool_home_line: facts.pool, market_home_line: facts.market, opening_home_line: facts.opened?.spread ?? null,
+    market_line: line(facts.market), opening_line: line(facts.opened?.spread ?? null), pool_line: line(facts.pool),
     books_agreeing: facts.booksAgree, books: facts.books, key_numbers_crossed: facts.crossed,
     section_01_headline: base.lineHeadline,
     section_02_headline: base.headline,
