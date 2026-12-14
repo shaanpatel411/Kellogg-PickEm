@@ -128,6 +128,26 @@ describe('write', () => {
     expect(out.fallbackReason).toMatch(/numbers/)
   })
 
+  it('falls back when the prose leaks pipeline words like "verified causes" or "signals"', async () => {
+    for (const read of [
+      'The line moved toward GB. The verified causes lean neither way.',
+      'Nothing in the signals gives a cause for the move.',
+      'The section headline says it leans toward GB.',
+    ]) {
+      const out = await write(facts(), kept, pull(0, 1), teams, client(reply({
+        headline: 'h', cards: [{ title: 'Love is questionable', detail: 'He was limited all week.' }], read,
+      })))
+      expect(out.usedFallback, read).toBe(true)
+      expect(out.fallbackReason).toMatch(/jargon/)
+    }
+  })
+
+  it('does not tell the writer to talk about "verified causes"', async () => {
+    let system = ''
+    await write(facts(), kept, pull(0, 1), teams, { create: async (req: { system: string }) => { system = req.system; return reply({}, 'refusal') as never } } as never)
+    expect(system).not.toMatch(/verified causes/)
+  })
+
   it('falls back when the card count does not match', async () => {
     const out = await write(facts(), kept, pull(0, 1), teams, client(reply({ headline: 'h', cards: [], read: 'r' })))
     expect(out.usedFallback).toBe(true)

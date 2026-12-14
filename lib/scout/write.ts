@@ -108,6 +108,9 @@ export function numbersOk(text: string, allowed: Set<string>): boolean {
   return (text.match(NUM) ?? []).every(n => allowed.has(n))
 }
 
+/** Pipeline words a reader should never see: they come from the input JSON, not from football. */
+const JARGON = /\bverified\b|\bsignals?\b|\bsection\b|\bheadline\b/i
+
 const SYSTEM = `You write copy for a sports-betting "scouting report" card in a friendly NFL pick'em app.
 You receive verified facts and signals as JSON. Rephrase them; never add facts.
 Rules:
@@ -122,7 +125,8 @@ Rules:
 - Signals with likely: true are recent game results. Timing and direction fit, but nothing confirms they caused the move: always call them likely or probable factors ("likely", "probably"), never the cause. When a likely factor exists, do not also say nothing explains the move; say nothing confirms it.
 Return:
 - cards: exactly one per input signal, same order. title under 60 characters; detail one sentence.
-- read: 3 to 4 sentences tying the line and the signals together. The input's section_02_headline states how the verified causes lean; stay consistent with it.`
+- read: 3 to 4 sentences tying the line and the signals together. Stay consistent with section_02_headline.
+- Never write the words "verified", "signal", "section" or "headline": they name parts of this input, not anything a reader sees.`
 
 const OUTPUT_SCHEMA = {
   type: 'object',
@@ -186,6 +190,7 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
   const allowed = allowedNumbers(input)
   const prose = [out.read, ...cards.flatMap(c => [c.title as string, c.detail as string])]
   if (!prose.every(p => numbersOk(p, allowed))) return fallback('numbers: prose contained a number not in the input')
+  if (prose.some(p => JARGON.test(p))) return fallback('jargon: prose named a pipeline term')
 
   const likely = kept.some(s => s.kind === 'result')
   const scrub = likely ? dropNoCauseClaims : (t: string) => t
