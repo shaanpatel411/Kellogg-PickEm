@@ -40,6 +40,14 @@ describe('templateText', () => {
     expect(templateText(facts({ crossed: [3, 7, 10] }), [], pull(0, 0), teams).lineExplain).toMatch(/across the key numbers 3, 7 and 10\.$/)
   })
 
+  it('says "onto" when the line lands on a key number rather than passing it', () => {
+    const t = (over: Partial<LineFacts>) => templateText(facts({ pool: null, ...over }), [], pull(0, 0), teams).lineExplain
+    expect(t({ market: 10, opened: { spread: 7.5, at: null }, crossed: [10] })).toBe('Pool line locks Tuesday. Vegas opened GB −7.5 and now has GB −10, onto the key number 10.')
+    expect(t({ market: 3, opened: { spread: 3.25, at: null }, crossed: [3] })).toMatch(/now has GB −3, onto the key number 3\.$/)
+    expect(t({ market: -10, opened: { spread: -6.5, at: null }, crossed: [7, 10] })).toMatch(/now has SF −10, across the key number 7 and onto 10\.$/)
+    expect(t({ market: -7, opened: { spread: -10.5, at: null }, crossed: [7, 10] })).toMatch(/now has SF −7, across the key number 10 and onto 7\.$/)
+  })
+
   it('does not ask for an explanation when nothing moved', () => {
     const t = templateText(facts({ pool: null, market: -2, opened: { spread: -2, at: null }, crossed: [] }), [], pull(0, 0), teams)
     expect(t.headline).toBe('Nothing is moving this line right now.')
@@ -188,6 +196,15 @@ describe('write: line formatting', () => {
     expect(input.pool_line).toBeNull()
     expect(input).not.toHaveProperty('market_home_line')
     expect(sent!.system).toMatch(/exactly as given in market_line/)
+  })
+
+  it('tells the writer when the line landed on a key number instead of crossing it', async () => {
+    let sent: { messages: { content: string }[] } | undefined
+    const client = { create: async (req: never) => { sent = req; return { content: [{ type: 'text', text: '{}' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } } as never } }
+    await write(facts({ market: 10, opened: { spread: 7.5, at: null }, pool: null, crossed: [10] }), [sig('toward_away', 'line_move', 'Line moved')], pull(0, 1), { home: 'PHI', away: 'SEA' }, client)
+    const input = JSON.parse(sent!.messages[0].content)
+    expect(input.key_numbers).toBe('onto the key number 10')
+    expect(input).not.toHaveProperty('key_numbers_crossed')
   })
 })
 

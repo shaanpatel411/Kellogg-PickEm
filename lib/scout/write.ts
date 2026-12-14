@@ -25,12 +25,22 @@ function lineFor(teams: Teams, homeLine: number, homeFavored: boolean): string {
   return homeFavored ? `${teams.home} ${signed(homeLine)}` : `${teams.away} ${signed(-homeLine)}`
 }
 
+/** "across the key number 3" / "onto the key number 10" / "across the key number 7 and onto 10" — '' when none. */
+function keyNumbers(f: LineFacts): string {
+  if (f.crossed.length === 0 || f.market === null) return ''
+  const on = Math.abs(f.market)
+  const landed = f.crossed.includes(on) // the line sits on a key number rather than past it
+  const passed = f.crossed.filter(k => k !== on)
+  const passedCopy = passed.length === 1 ? `the key number ${passed[0]}` : `the key numbers ${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`
+  if (!landed) return `across ${passedCopy}`
+  return passed.length === 0 ? `onto the key number ${on}` : `across ${passedCopy} and onto ${on}`
+}
+
 function lineCopy(f: LineFacts, teams: Teams): { lineHeadline: string; lineExplain: string } {
   if (f.market === null) return { lineHeadline: 'Not enough books on this game yet', lineExplain: 'We need at least two sportsbooks to call it a market.' }
   const fav = f.market <= 0
-  const across = f.crossed.length === 0 ? ''
-    : f.crossed.length === 1 ? `, across the key number ${f.crossed[0]}`
-    : `, across the key numbers ${f.crossed.slice(0, -1).join(', ')} and ${f.crossed.at(-1)}`
+  const keys = keyNumbers(f)
+  const across = keys ? `, ${keys}` : ''
 
   if (f.pool === null) {
     const explainOpen = f.opened ? `Vegas opened ${lineFor(teams, f.opened.spread, fav)} and now has ${lineFor(teams, f.market, fav)}${across}.` : `Vegas has ${lineFor(teams, f.market, fav)}.`
@@ -138,7 +148,7 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
   const input = {
     home: teams.home, away: teams.away,
     market_line: line(facts.market), opening_line: line(facts.opened?.spread ?? null), pool_line: line(facts.pool),
-    books_agreeing: facts.booksAgree, books: facts.books, key_numbers_crossed: facts.crossed,
+    books_agreeing: facts.booksAgree, books: facts.books, key_numbers: keyNumbers(facts) || null,
     section_01_headline: base.lineHeadline,
     section_02_headline: base.headline,
     lean: { [teams.home]: pull.home, [teams.away]: pull.away, priced_in: pull.pricedIn },
