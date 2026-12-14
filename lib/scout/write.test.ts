@@ -67,6 +67,13 @@ describe('templateText', () => {
   it('handles a market with too few books', () => {
     expect(templateText(facts({ market: null }), [], pull(0, 0), teams).lineHeadline).toBe('Not enough books on this game yet')
   })
+
+  it('does not talk about a move when there is no line yet', () => {
+    const t = templateText(facts({ market: null, opened: null }), [], pull(0, 0), teams)
+    expect(t.headline).toBe('No line to explain until the books post one.')
+    expect(t.read).toBe('Not enough books on this game yet. No line to explain until the books post one.')
+    expect(t.read).not.toMatch(/move/)
+  })
 })
 
 describe('numbersOk', () => {
