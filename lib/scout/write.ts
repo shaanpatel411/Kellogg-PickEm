@@ -80,11 +80,13 @@ export function templateText(facts: LineFacts, kept: ProposedSignal[], pull: Pul
 }
 
 // "Nothing explains the move" contradicts a LIKELY result on the same card, so it is cut when one is kept.
-const NO_CAUSE = String.raw`nothing in [^,.]*?(?:explains|accounts for)|no (?:other |clear |confirmed )?(?:cause|explanation) in the data`
-const NO_CAUSE_CLAUSE = new RegExp(String.raw`,?\s+(?:and|though|but|with|so|while)\s+[^,.]*?(?:${NO_CAUSE})[^,.]*`, 'gi')
+const NO_CAUSE = String.raw`nothing in [^,.]*?(?:explains|accounts for)|(?:no|without (?:a|any)) (?:other |clear |confirmed |stated )?(?:cause|explanation) in the data`
+// Only a comma clause is cut on its own; anything else takes its whole sentence, so no fragment is left behind.
+const NO_CAUSE_CLAUSE = new RegExp(String.raw`,\s+(?:and|though|but|with|so|while)\s+[^,.]*?(?:${NO_CAUSE})[^,.]*`, 'gi')
+const NO_CAUSE_TAIL = /\s+without (?:a |any )?(?:clear |confirmed |stated )?(?:cause|explanation) in the data/gi
 const NO_CAUSE_ANY = new RegExp(NO_CAUSE, 'i')
 export function dropNoCauseClaims(text: string): string {
-  const kept = text.replace(NO_CAUSE_CLAUSE, '').split(/(?<=[.!?])\s+/).filter(s => !NO_CAUSE_ANY.test(s)).join(' ').trim()
+  const kept = text.replace(NO_CAUSE_TAIL, '').replace(NO_CAUSE_CLAUSE, '').split(/(?<=[.!?])\s+/).filter(s => !NO_CAUSE_ANY.test(s)).join(' ').trim()
   return kept || text
 }
 
@@ -175,9 +177,12 @@ export async function write(facts: LineFacts, kept: ProposedSignal[], pull: Pull
   const prose = [out.read, ...cards.flatMap(c => [c.title as string, c.detail as string])]
   if (!prose.every(p => numbersOk(p, allowed))) return fallback('numbers: prose contained a number not in the input')
 
-  const scrub = kept.some(s => s.kind === 'result') ? dropNoCauseClaims : (t: string) => t
+  const likely = kept.some(s => s.kind === 'result')
+  const scrub = likely ? dropNoCauseClaims : (t: string) => t
+  const path = facts.market !== null && facts.opened ? `Vegas opened ${line(facts.opened.spread)} and now has ${line(facts.market)}.` : null
+  const cardDetail = (d: string) => { const t = scrub(d); return likely && path && NO_CAUSE_ANY.test(t) ? path : t }
   return {
-    text: { ...base, read: scrub(out.read), cards: cards.map(c => ({ title: c.title as string, detail: scrub(c.detail as string) })) },
+    text: { ...base, read: scrub(out.read), cards: cards.map(c => ({ title: c.title as string, detail: cardDetail(c.detail as string) })) },
     usedFallback: false,
     usage,
   }

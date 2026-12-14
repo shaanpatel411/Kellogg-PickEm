@@ -190,3 +190,27 @@ describe('write: line formatting', () => {
     expect(sent!.system).toMatch(/exactly as given in market_line/)
   })
 })
+
+describe('dropNoCauseClaims: never leaves a fragment', () => {
+  it('drops the whole sentence when the claim is not a comma clause', () => {
+    expect(dropNoCauseClaims('The early easing and partial reversal have no cause in the data. All books agree.')).toBe('All books agree.')
+  })
+  it('cuts "without a clear cause in the data" and "no stated cause"', () => {
+    expect(dropNoCauseClaims('The line settled at LAR -6 without a clear cause in the data.')).toBe('The line settled at LAR -6.')
+    expect(dropNoCauseClaims('The move itself has no stated cause in the data. Six books agree.')).toBe('Six books agree.')
+  })
+})
+
+describe('write: a card that is only a no-cause claim', () => {
+  it('is replaced by where the line opened and sits now', async () => {
+    const kept = [sig('toward_away', 'line_move', 'Line moved'), sig('toward_away', 'result', 'GB beat DET')]
+    const out = await write(facts(), kept, pull(0, 1), teams, { create: async () => ({
+      content: [{ type: 'text', text: JSON.stringify({ cards: [
+        { title: 'Line moved', detail: 'Nothing in the data explains this move, which took the line from SF −2 to SF −3.5.' },
+        { title: 'GB beat DET', detail: 'GB covered, which likely helped.' },
+      ], read: 'The line moved.' }) }],
+      stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 },
+    }) as never })
+    expect(out.text.cards[0].detail).toBe('Vegas opened SF −2 and now has SF −3.5.')
+  })
+})
